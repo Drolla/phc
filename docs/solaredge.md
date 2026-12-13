@@ -63,34 +63,88 @@ owner approves.
 
 ## Authorize PHC Once
 
-With the parameters in your config, run:
+With the parameters in your config, run the authorize command once on the
+machine where PHC runs, then approve access in a browser. Pick the method
+that fits that machine:
 
-```text
-python -m phc.devices.solaredge.authorize --config house.yaml
-```
+- [On a computer with a browser](#on-a-computer-with-a-browser) — PHC runs
+  on your desktop or laptop.
+- [Remotely through an SSH tunnel](#remotely-through-an-ssh-tunnel) — PHC
+  runs on a machine without a browser (e.g. a Raspberry Pi) that you reach
+  over SSH. Simplest for that case.
+- [Remotely by pasting the address](#remotely-by-pasting-the-address) — the
+  same, when a tunnel is not possible.
 
-1. Your browser opens SolarEdge's sign-in page. Sign in with the account
-   that owns the site.
-2. SolarEdge asks whether your application may **view** information about
-   your site (address, system size, energy production and consumption) and
-   performance data from its devices (inverters, batteries, meters). Click
-   **Approve**.
-3. The browser shows *"SolarEdge connected. You can close this tab."* and the
-   command prints `Authorized site 1234567 (…). Tokens saved to …`.
+In every method SolarEdge asks whether your application may **view**
+information about your site (address, system size, energy production and
+consumption) and performance data from its devices (inverters, batteries,
+meters). Sign in with the account that owns the site and click
+**Approve**. The command ends with
+`Authorized site 1234567 (…). Tokens saved to …`.
 
 That is all. PHC renews its access by itself from then on (SolarEdge's
 access tokens last two hours); there is no need to repeat this unless
 access is revoked, or PHC has not run for **14 days** — SolarEdge lets the
 renewal expire after two weeks without use (see below).
 
-**On a machine without a browser** (e.g. a Raspberry Pi over SSH), add
-`--no-browser`. The command prints the approval link: open it in a browser
-on any computer and approve. That browser then ends on a page that cannot be
-reached — expected, since nothing listens there. Copy the full address from
-its address bar, paste it into the terminal and press Enter.
-
 If the config has several SolarEdge devices, pick one with `--device ID`.
 Each site needs its own `token_file`.
+
+### On a Computer with a Browser
+
+**1.** Run:
+
+```text
+python -m phc.devices.solaredge.authorize --config house.yaml
+```
+
+**2.** Your browser opens SolarEdge's sign-in page. Sign in and approve.
+
+**3.** The browser shows *"SolarEdge connected. You can close this tab."*
+and the command finishes.
+
+### Remotely Through an SSH Tunnel
+
+The tunnel carries the browser's return from your computer to the waiting
+command on the remote machine.
+
+**1.** On your computer, log in to the remote machine, forwarding the port
+of `redirect_url` (8765 by default):
+
+```text
+ssh -L 8765:localhost:8765 <user>@<host>
+```
+
+Replace `<user>` with your login on the remote machine and `<host>` with its
+name or IP address.
+
+**2.** In that session, run the command as the user PHC runs as, so that
+user owns the token file (here `phc`, installed in `/opt/phc`):
+
+```text
+cd /opt/phc
+sudo -u phc .venv/bin/python -m phc.devices.solaredge.authorize --config house.yaml --no-browser
+```
+
+**3.** Open the link it prints in your computer's browser. Sign in and
+approve.
+
+**4.** The browser shows *"SolarEdge connected. You can close this tab."*
+and the command finishes.
+
+### Remotely by Pasting the Address
+
+Without a tunnel, you carry the browser's return to the command by hand.
+
+**1.** Log in to the remote machine and run the command as in step 2 of the
+[SSH tunnel method](#remotely-through-an-ssh-tunnel).
+
+**2.** Open the link it prints in a browser on any computer. Sign in and
+approve.
+
+**3.** The browser ends on a page that cannot be reached — expected, since
+nothing listens there. Copy the full address from its address bar, paste
+it into the terminal and press Enter. The command finishes.
 
 
 ## Endpoints
