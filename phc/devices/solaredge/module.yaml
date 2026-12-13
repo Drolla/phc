@@ -1,54 +1,68 @@
 description: >
-  Live power and energy readings from a SolarEdge photovoltaic site's
-  cloud monitoring API. Requires an API key issued for the site in the
-  SolarEdge monitoring portal -- treat it as a secret and guard any config
-  file that contains a real one. One device per site.
+  Power and energy readings of a SolarEdge PV site from the SolarEdge
+  Monitoring API (v2). Needs an application registered in the SolarEdge
+  developer platform and a one-time authorization with
+  `python -m phc.devices.solaredge.authorize`. One device per site. See
+  docs/solaredge.md.
 
 update: "15m"
 
 parameters:
-  - name: api_key
-    override: required
-    description: >
-      API key for this SolarEdge site, issued in the monitoring portal's
-      admin/API access section.
   - name: site_id
     override: required
-    description: The SolarEdge site's numeric id, as shown in the portal's URL.
-  - name: powerdetails_window
-    override: allowed
-    default: "30m"
     description: >
-      How far back to look for the most recent reported power reading
-      (e.g. "30m", "1h"). SolarEdge posts power figures roughly every 15
-      minutes and sometimes lags, so a window shorter than that risks
-      finding nothing to report.
+      Numeric site id, as shown in the monitoring portal's URL.
+  - name: client_id
+    override: required
+    description: >
+      Client ID of your application (developer.solaredge.com, Applications,
+      Credentials tab).
+  - name: client_secret
+    override: required
+    description: >
+      Client secret of that application. Keep it private.
+  - name: token_file
+    override: required
+    description: >
+      Absolute path of the file holding the site's access tokens, written
+      by the authorize command. Keep it private.
+  - name: redirect_url
+    override: allowed
+    default: "http://localhost:8765/callback"
+    description: >
+      Redirect URL registered for your application.
+  - name: power_window
+    override: allowed
+    default: "1h"
+    description: >
+      How far back to look for the latest power reading (e.g. "1h").
+      SolarEdge reports every 15 minutes, sometimes late, so keep it above
+      that.
   - name: cache_time
     override: allowed
     default: "5m"
     description: >
-      How long a fetched reading may be reused before it is fetched again
-      (e.g. "5m", "30s" -- any value parse_duration accepts). Set to "0s"
-      to always re-fetch.
+      How long a fetched reading is reused (e.g. "5m"). Shorter values use
+      more of the site's API credits.
   - name: request_timeout
     override: allowed
     default: "10s"
     description: >
-      How long to wait for the SolarEdge API to answer before giving up on
-      a poll (e.g. "10s", "500ms").
+      How long to wait for an API answer (e.g. "10s").
 
-# Per-endpoint fields this module understands. `source` selects which API
-# response an endpoint reads from: "overview" (a snapshot, dotted `field`
-# path into it) or "power_details" (a trailing-window meter reading,
-# picked out by `meter`). Declaring these here is what lets a config add
-# an endpoint without touching code.
+# Per-endpoint fields this module understands. Declaring them here is what
+# lets a config add an endpoint without touching code.
 endpoint_parameters:
   - name: source
-    description: Which API response this endpoint reads from, "overview" or "power_details".
+    description: >
+      API call the endpoint reads: "power", "lifetime_energy", "energy",
+      "energy_today" or "meters". Unused calls are skipped.
   - name: field
-    description: Dotted field path into the overview response (source "overview").
-  - name: meter
-    description: Which power_details meter this endpoint reads (source "power_details").
+    description: >
+      Value of that call: "power" (power); "energy" (lifetime_energy);
+      "year", "month" (energy); "day" (energy_today); "productionPower",
+      "consumptionPower", "selfConsumptionPower", "exportPower",
+      "importPower" (meters).
 
 endpoints:
   - key: current_power
@@ -57,9 +71,9 @@ endpoints:
     type: float
     unit: "W"
     name: Current Power
-    description: Current AC power output
-    source: overview
-    field: currentPower.power
+    description: Site production, averaged over the latest 15 minutes
+    source: power
+    field: power
   - key: lifetime_energy
     readable: true
     writable: false
@@ -67,35 +81,35 @@ endpoints:
     unit: "Wh"
     name: Lifetime Energy
     description: Total energy produced since installation
-    source: overview
-    field: lifeTimeData.energy
+    source: lifetime_energy
+    field: energy
   - key: last_year_energy
     readable: true
     writable: false
     type: float
     unit: "Wh"
-    name: Last Year Energy
-    description: Energy produced over the last year
-    source: overview
-    field: lastYearData.energy
+    name: Energy This Year
+    description: Energy produced since January 1
+    source: energy
+    field: year
   - key: last_month_energy
     readable: true
     writable: false
     type: float
     unit: "Wh"
-    name: Last Month Energy
-    description: Energy produced over the last month
-    source: overview
-    field: lastMonthData.energy
+    name: Energy This Month
+    description: Energy produced since the first of the month
+    source: energy
+    field: month
   - key: last_day_energy
     readable: true
     writable: false
     type: float
     unit: "Wh"
-    name: Last Day Energy
-    description: Energy produced over the last day
-    source: overview
-    field: lastDayData.energy
+    name: Energy Today
+    description: Energy produced since midnight
+    source: energy_today
+    field: day
   - key: production
     readable: true
     writable: false
@@ -103,8 +117,8 @@ endpoints:
     unit: "W"
     name: Production
     description: Power generated by the site's panels
-    source: power_details
-    meter: Production
+    source: meters
+    field: productionPower
   - key: consumption
     readable: true
     writable: false
@@ -112,8 +126,8 @@ endpoints:
     unit: "W"
     name: Consumption
     description: Total power consumed by the site
-    source: power_details
-    meter: Consumption
+    source: meters
+    field: consumptionPower
   - key: self_consumption
     readable: true
     writable: false
@@ -121,8 +135,8 @@ endpoints:
     unit: "W"
     name: Self Consumption
     description: Self-produced power consumed directly on site
-    source: power_details
-    meter: SelfConsumption
+    source: meters
+    field: selfConsumptionPower
   - key: feed_in
     readable: true
     writable: false
@@ -130,8 +144,8 @@ endpoints:
     unit: "W"
     name: Feed In
     description: Self-produced power exported to the grid
-    source: power_details
-    meter: FeedIn
+    source: meters
+    field: exportPower
   - key: purchased
     readable: true
     writable: false
@@ -139,5 +153,5 @@ endpoints:
     unit: "W"
     name: Purchased
     description: Power purchased from the grid
-    source: power_details
-    meter: Purchased
+    source: meters
+    field: importPower

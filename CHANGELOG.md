@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### 2026-12-13
+
+**Bug fixes**
+
+- `solaredge` works again: moved to SolarEdge's Monitoring API v2 (v1 shut
+  down on 2026-11-03). See [`docs/solaredge.md`](docs/solaredge.md).
+
+**Breaking changes**
+
+- `solaredge` authorizes over OAuth: `api_key` is replaced by `client_id`,
+  `client_secret` and `token_file`, set up once with
+  `python -m phc.devices.solaredge.authorize`. `powerdetails_window` is
+  renamed `power_window`.
+
 ## [0.2.0] - 2026-11-22
 
 Changes since the 0.1.0 release, in order.

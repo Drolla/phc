@@ -8,16 +8,21 @@ log:
 intervals:
   solar: 15m
 
-# api_key is a secret -- !placeholder makes this file refuse to start
-# until it's replaced with the real key from the SolarEdge monitoring
-# portal's admin/API access section (see docs/configuration.md#placeholder-values).
+# client_id/client_secret come from your application in the SolarEdge
+# developer platform; !placeholder makes this file refuse to start until
+# they are filled in (see docs/configuration.md#placeholder-values). Then
+# authorize PHC once with
+#   python -m phc.devices.solaredge.authorize --config examples/solaredge_site.yaml
+# which writes token_file. See docs/solaredge.md.
 devices:
   - id: solaredge-site
     module: solaredge
     name: PV System
     update: solar
-    api_key: !placeholder <SolarEdge API Key>
-    site_id: "1728242"
+    site_id: !placeholder <SolarEdge site id>
+    client_id: !placeholder <Client ID>
+    client_secret: !placeholder <Client secret>
+    token_file: !placeholder </absolute/path/to/solaredge_token.json>
 
 # min_interval: 1m on each task caps how often it can fire -- a no-op in
 # practice at this module's own 15-minute poll cadence, but guards against
