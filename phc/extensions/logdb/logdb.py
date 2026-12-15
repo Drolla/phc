@@ -94,9 +94,11 @@ class LogDb:
         self._data_start = 0
 
         self.labels = self._reconcile_header(labels)
+        # Append mode: writes go to the end even after _truncate_torn_tail's seeks.
+        self._fh = open(self.csv_path, "a+b")
+        self._truncate_torn_tail()
         self._columns: dict[str, array.array] = {label: array.array("d") for label in self.labels}
         self._replay()
-        self._fh = open(self.csv_path, "a", encoding="utf-8", newline="")
 
     def close(self) -> None:
         """Close the underlying file handle, if open."""
@@ -184,7 +186,7 @@ class LogDb:
                     prev == value or (math.isnan(prev) and math.isnan(value)))
                 cells.append("" if unchanged else self._fmt(value))
             self._last_written[label] = value
-        self._fh.write(",".join(cells) + "\n")
+        self._fh.write((",".join(cells) + "\n").encode())
         self._fh.flush()
         self._rows_since_full = (self._rows_since_full + 1) % self.full_vector_interval
 
@@ -522,6 +524,22 @@ class LogDb:
             cutoff = max(cutoff, bisect.bisect_left(times, reference_time - self.max_age))
         return cutoff
 
+    def _truncate_torn_tail(self) -> None:
+        """Cut a partial row or NUL bytes after the last complete row.
+
+        Rows appended after them would stay corrupt."""
+        size = end = self.csv_path.stat().st_size
+        while end > self._data_start:
+            start = max(self._data_start, end - _INITIAL_CHUNK_SIZE)
+            self._fh.seek(start)
+            end = start + self._fh.read(end - start).rfind(b"\n") + 1
+            if end > start:
+                break
+        if end < size:
+            self._fh.truncate(end)
+            logger.warning("%s: dropped %d byte(s) of an incomplete last row",
+                           self.csv_path, size - end)
+
     def _replay(self) -> None:
         """Rebuild self._times/self._columns from the CSV's surviving data rows.
 
@@ -548,7 +566,7 @@ class LogDb:
                 f.seek(start)
                 if start > self._data_start:
                     f.readline()  # discard partial leading line, snap to a line boundary
-                chunk = f.read().decode("utf-8")
+                chunk = f.read().decode("utf-8", errors="replace")
                 lines = chunk.split("\n")
                 if lines and lines[-1] == "":
                     lines.pop()
@@ -569,10 +587,19 @@ class LogDb:
         # memory (which CPython retains as RSS) near the arrays' own size.
         current = {label: _NAN for label in self.labels}
         columns = [(label, self._columns[label]) for label in self.labels]
+        skipped = 0
         for line in lines[f_positions[0]:]:
-            self._times.append(self._parse_row(line, current))
+            # A damaged row mustn't keep the process from starting.
+            try:
+                timestamp = self._parse_row(line, current)
+            except (IndexError, ValueError):
+                skipped += 1
+                continue
+            self._times.append(timestamp)
             for label, col in columns:
                 col.append(current[label])
+        if skipped:
+            logger.warning("%s: skipped %d malformed row(s)", self.csv_path, skipped)
 
         cutoff = self._retention_cutoff(self._times, reference_time)
         if cutoff > 0:

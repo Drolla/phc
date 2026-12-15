@@ -458,6 +458,60 @@ def test_restore_with_no_data_rows_yields_empty_store(tmp_path):
     db2.close()
 
 
+@pytest.mark.parametrize("tail", [b"\0" * 76, b"D,3,", b"D,3,5\0\0\0"],
+                         ids=["nul-bytes", "partial-row", "partial-row-and-nul-bytes"])
+def test_restore_truncates_torn_tail_and_appends_cleanly(tmp_path, logdb_log, tail):
+    # A power loss while appending leaves NULs (size persisted, data not)
+    # or a partial row; rows logged afterwards must stay parsable.
+    path = _csv_path(tmp_path)
+    db = LogDb(path, ["a"])
+    db.log(1.0, {"a": 1.0})
+    db.log(2.0, {"a": 2.0})
+    db.close()
+    intact = path.read_bytes()
+    with open(path, "ab") as f:
+        f.write(tail)
+
+    db2 = LogDb(path, ["a"])
+    assert path.read_bytes() == intact
+    assert "incomplete last row" in logdb_log.text
+    db2.log(3.0, {"a": 3.0})
+    db2.close()
+    assert path.read_bytes().startswith(intact)
+    assert b"\0" not in path.read_bytes()
+
+    db3 = LogDb(path, ["a"])
+    assert [r["a"] for r in db3.get_range(0, 100)] == [1.0, 2.0, 3.0]
+    db3.close()
+
+
+def test_restore_torn_tail_without_any_complete_row_keeps_header(tmp_path):
+    path = _csv_path(tmp_path)
+    LogDb(path, ["a"]).close()
+    header = path.read_bytes()
+    with open(path, "ab") as f:
+        f.write(b"F,1,")
+
+    db = LogDb(path, ["a"])
+    assert len(db) == 0
+    assert path.read_bytes() == header
+    db.close()
+
+
+def test_restore_skips_malformed_rows(tmp_path, logdb_log):
+    path = _csv_path(tmp_path)
+    db = LogDb(path, ["a"])
+    db.log(1.0, {"a": 1.0})
+    db.close()
+    with open(path, "ab") as f:
+        f.write(b"\0\0\0\0\nD,2,x\nD,3,3\n")
+
+    db2 = LogDb(path, ["a"])
+    assert [r["time"] for r in db2.get_range(0, 100)] == [1.0, 3.0]
+    assert "skipped 2 malformed row(s)" in logdb_log.text
+    db2.close()
+
+
 # ---------- header growth ----------
 
 def test_header_growth_fits_in_reserved_padding(tmp_path):
