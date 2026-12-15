@@ -48,6 +48,10 @@ tasks:
   header line, letting it grow in place as new devices/endpoints are added
   across restarts without rewriting the whole file.
 
+The CSV survives a power loss: when the log is reopened, an incomplete
+last row (or the NUL bytes a file system can leave there) is cut off, and
+any other unreadable row is skipped. Both are logged as warnings.
+
 A named `logdb` instance also backs [`phc/extensions/web_ui/`](../phc/extensions/web_ui/)'s
 `kind: graph` panel, which charts its logged history — see [Web UI](web-ui.md).
 

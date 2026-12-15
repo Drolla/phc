@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### 2026-12-15
+
+**Bug fixes**
+
+- `logdb` starts again after a power loss: an incomplete last CSV row or
+  NUL bytes left by the file system are cut off on open, and unreadable
+  rows are skipped with a warning instead of failing the start. See
+  [`docs/logdb.md`](docs/logdb.md).
+
 ### 2026-12-13
 
 **Bug fixes**
