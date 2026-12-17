@@ -202,7 +202,51 @@ sudo systemctl restart phc.service
 ```
 
 
-## 7. Optional: Web UI Dashboard
+## 7. Control PHC With phc-control.sh
+
+[`scripts/phc-control.sh`](../scripts/phc-control.sh) wraps the commands
+of this guide. Make it available as `phc-control`:
+
+```
+sudo chmod +x /opt/phc/scripts/phc-control.sh
+sudo ln -s /opt/phc/scripts/phc-control.sh /usr/local/bin/phc-control
+```
+
+Run it from any directory. Commands that change the system must be started
+with `sudo`; without it they stop and say so. `status`, `journal` and `log`
+run as yourself (`journal` needs the `adm` group, which the default user
+has on Raspberry Pi OS):
+
+| Command | What it does |
+|---|---|
+| `sudo phc-control start` | Start the service and follow its journal |
+| `sudo phc-control stop` | Stop the service |
+| `sudo phc-control restart` | Restart the service and follow its journal |
+| `phc-control status` | Show the service status |
+| `phc-control journal` | Follow the service journal |
+| `phc-control log` | Follow the log file set in `PHC_LOG` |
+| `sudo phc-control check` | Validate the configuration without starting PHC |
+| `sudo phc-control run` | Run PHC in the foreground (the service must be stopped) |
+| `sudo phc-control pull` | Fetch and pull the latest code |
+| `sudo phc-control pip` | Reinstall PHC into its virtual environment |
+| `sudo phc-control update` | Pull, reinstall, validate, then restart (step 9) |
+
+Its defaults match this guide: PHC in `/opt/phc`, user `phc`, service
+`phc.service`, configuration `/opt/phc/system.yaml`. If yours differ, set
+them as environment variables, e.g. for a configuration in its own
+directory:
+
+```
+sudo PHC_CONFIG=/opt/phc/house/house_system.yaml phc-control check
+```
+
+The variables are `PHC_ROOT`, `PHC_USER`, `PHC_SERVICE`, `PHC_CONFIG` and
+`PHC_LOG`; `phc-control help` shows their current values. To avoid
+repeating them, put them in a small script of your own that exports them
+and then calls `/opt/phc/scripts/phc-control.sh "$@"`.
+
+
+## 8. Optional: Web UI Dashboard
 
 If your config includes [`phc/extensions/web_ui`](web-ui.md), it binds to
 `0.0.0.0` by default (all interfaces, no authentication) — reachable from
@@ -220,28 +264,35 @@ built-in authentication, consider putting a reverse proxy with auth (e.g.
 `nginx`) in front of it if you expose it beyond a fully trusted LAN.
 
 
-## 8. Updating PHC
+## 9. Updating PHC
 
 ```
-sudo systemctl stop phc.service
+sudo phc-control update
+```
+
+This pulls the latest code, re-runs `pip install -e .` in case
+dependencies changed (a no-op if they haven't), validates the
+configuration and restarts the service. If any step fails, it stops
+there and does not restart the service.
+
+Without the control script:
+
+```
 sudo -u phc -H bash -c '
   cd /opt/phc
   git pull
   .venv/bin/pip install -e .
+  .venv/bin/phc validate --config /opt/phc/system.yaml
 '
-sudo systemctl start phc.service
+sudo systemctl restart phc.service
 ```
-
-Re-run `pip install -e .` after every update in case dependencies changed
-— it's a no-op if they haven't.
 
 
 ## Troubleshooting
 
-- **Service won't start / exits immediately** — run the same `ExecStart`
-  command manually as the `phc` user (step 5's validation command); a
-  config error prints a clear message there, whereas `systemctl status`
-  only shows the exit code.
+- **Service won't start / exits immediately** — run `sudo phc-control check`
+  (or step 5's validation command); a config error prints a clear message
+  there, whereas `systemctl status` only shows the exit code.
 - **`ModuleNotFoundError` under systemd but not when run manually** — the
   unit's `ExecStart` must point at `/opt/phc/.venv/bin/phc` (the
   virtual environment's own console script), not a bare `phc` or the
@@ -254,8 +305,8 @@ Re-run `pip install -e .` after every update in case dependencies changed
   the file likely has Windows CRLF line endings; convert it with
   `dos2unix`.
 - **PHC commands behave incorrectly when run outside `/opt/phc`** —
-  always execute helper scripts and manual runs from the installation
-  directory, as paths and the virtual environment depend on it.
+  run manual commands from the installation directory, as relative paths
+  in the config depend on it. `phc-control` does this by itself.
 - **Service does not pick up code changes** —
   restart PHC after modifying Python files:
   `sudo systemctl restart phc.service`.
