@@ -9,7 +9,7 @@ misspelled one is an error rather than silently ignored:
 | --- | --- |
 | `log` | [Logging](#logging) |
 | `plugin_paths` | [Using device modules and extensions from outside PHC](#using-device-modules-and-extensions-from-outside-phc) |
-| `heartbeat`, `max_workers`, `fetch_timeout` | Scheduler tick length and device I/O concurrency |
+| `heartbeat`, `max_workers`, `fetch_timeout` | Scheduler tick length and device I/O concurrency; see [Which Clock Each Schedule Runs On](#which-clock-each-schedule-runs-on) |
 | `intervals` | Named durations for `update:`/`interval:` fields |
 | `modules`, `devices` | [Modules and shared configuration](#modules-and-shared-configuration) |
 | `extensions` | One page per extension under [`docs/`](.) |
@@ -535,6 +535,13 @@ tick that takes 200ms on a 1s heartbeat is still followed by the next tick
 overruns its heartbeat entirely, the missed grid points are skipped (with
 one WARNING per overrun episode) rather than queued up and worked off in a
 burst.
+
+A tick waits for every device fetch due in it, so one slow device delays
+all the others -- a Z-Wave switch polled every second included.
+`fetch_timeout:` (default `5s`) caps that wait: a fetch still running then
+is abandoned for this poll and counts as a failure. Raise it for a device
+whose fetch normally takes longer, or set `fetch_timeout: null` to wait
+indefinitely.
 
 ### Actions
 
