@@ -2766,6 +2766,16 @@ tasks: []
     assert (system.heartbeat, system.max_workers, system.fetch_timeout) == (2.0, 4, 5.0)
 
 
+def test_fetch_timeout_defaults_on_and_null_disables_it(tmp_path):
+    """Unbounded by default, one hung cloud API would stall every tick."""
+    system_yaml = tmp_path / "system.yaml"
+    system_yaml.write_text("heartbeat: 1s\n")
+    assert load_system(system_yaml).fetch_timeout == 5.0
+
+    system_yaml.write_text("heartbeat: 1s\nfetch_timeout: null\n")
+    assert load_system(system_yaml).fetch_timeout is None
+
+
 def test_load_system_placeholder_raises(tmp_path):
     system_yaml = tmp_path / "system.yaml"
     system_yaml.write_text("""

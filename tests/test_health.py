@@ -172,6 +172,30 @@ def test_failure_is_logged_on_transition_then_quietly(health_log):
     scheduler.close()
 
 
+def test_recovery_counts_the_streak_not_every_failure_since_startup(health_log):
+    """"Recovered after 1422 failures" for an 8-minute outage sends the
+    reader looking for a problem that is not there."""
+    device = _device()
+    scheduler = Scheduler({"sensor": device})
+    tick = iter(range(100))
+
+    device.failing = True
+    for _ in range(3):
+        scheduler.tick(now=next(tick))
+    device.failing = False
+    scheduler.tick(now=next(tick))
+    device.failing = True
+    for _ in range(2):
+        scheduler.tick(now=next(tick))
+    device.failing = False
+    scheduler.tick(now=next(tick))
+
+    recoveries = [r.getMessage() for r in health_log.records if "recovered" in r.getMessage()]
+    assert [m.split("after ")[1] for m in recoveries] == ["3 failure(s))", "2 failure(s))"]
+    assert device.health.total_failures == 5
+    scheduler.close()
+
+
 # ---------- endpoint staleness ----------
 
 def test_last_read_time_tracks_reads_not_changes():

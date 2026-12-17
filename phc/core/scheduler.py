@@ -21,14 +21,18 @@ health_logger = logging.getLogger("phc.health")
 # Top-level system YAML keys this module parses (see parse_settings).
 CONFIG_KEYS = ("heartbeat", "max_workers", "fetch_timeout")
 
+# Bounds how long one slow device can stall the tick.
+DEFAULT_FETCH_TIMEOUT = "5s"
+
 
 def parse_settings(raw: dict) -> dict:
     """Scheduler settings from a parsed system YAML, as Scheduler kwargs.
 
-    `heartbeat` defaults to 1s; `max_workers`/`fetch_timeout` to None
+    `heartbeat` defaults to 1s, `fetch_timeout` to DEFAULT_FETCH_TIMEOUT
+    (an explicit `fetch_timeout: null` disables it), `max_workers` to None
     (see Scheduler)."""
     max_workers = raw.get("max_workers")
-    fetch_timeout = raw.get("fetch_timeout")
+    fetch_timeout = raw.get("fetch_timeout", DEFAULT_FETCH_TIMEOUT)
     return {
         "heartbeat": parse_duration(raw.get("heartbeat", "1s")),
         "max_workers": int(max_workers) if max_workers is not None else None,
@@ -276,11 +280,13 @@ class Scheduler:
             # network errors and reports None values (most of them do) says
             # so here instead. See Device.report_failure.
             reported = device.consume_reported_failure()
+            # Before record_success() resets it.
+            streak = device.health.consecutive_failures
             if reported is not None:
                 self._record_failure(device, kind, reported)
             elif device.health.record_success():
                 health_logger.warning("device %s recovered (%s ok after %d failure(s))",
-                                       device.qualified_id, kind, device.health.total_failures)
+                                       device.qualified_id, kind, streak)
 
     def _record_failure(self, device: Device, kind: str, error: str, traceback: bool = False) -> None:
         """Record one failed I/O attempt and log it.

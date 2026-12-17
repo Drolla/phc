@@ -19,6 +19,7 @@ minutes, and exceeding it blocks the account for 24 hours.
 
 import contextlib
 import io
+import time
 import types
 
 import pytest
@@ -417,6 +418,70 @@ def test_failed_fetch_reports_and_does_not_poison_cache():
     _tick(device, now=1.0)
     assert service.fetches == 2
     assert device.get("cop") == 3
+
+
+class _SlowFailingService(_FakeService):
+    """Fails after a delay, so a sibling is waiting on the lock meanwhile."""
+
+    def fetch_all_features(self, accessor):
+        time.sleep(0.3)
+        return super().fetch_all_features(accessor)
+
+
+def _siblings(service):
+    """Two devices of one gateway, as viessmann.yaml's heatpump and gateway."""
+    context = {}
+    pump = _device([
+        Endpoint("cop", value_type="float",
+                 params={"feature": "heating.cop.total"}),
+    ], service=service, context=context, device_id="0", device_key="pump")
+    gateway = _device([
+        Endpoint("wifi", value_type="int",
+                 params={"feature": "tcu.wifi", "property": "strength"}),
+    ], service=service, context=context, device_id="gateway", device_key="gw")
+    return pump, gateway
+
+
+def test_siblings_share_a_failed_fetch():
+    """A failed call is not repeated by the sibling that waited on it.
+
+    A ViCare timeout takes 30s, so each repeat would stall the tick 30s
+    longer and spend another call against the quota.
+    """
+    service = _SlowFailingService(error=OSError("TIMEOUT"))
+    pump, gateway = _siblings(service)
+
+    _tick(pump, gateway)
+
+    assert service.fetches == 1
+    for device in (pump, gateway):
+        assert not device.health.healthy
+        assert "OSError: TIMEOUT" in device.health.last_error
+
+    # A later poll is a new attempt, not a replay of the old failure.
+    service.error = None
+    _tick(pump, gateway, now=1.0)
+    assert service.fetches == 2
+    assert pump.health.healthy and gateway.health.healthy
+    assert pump.get("cop") == 3
+
+
+def test_siblings_share_a_rate_limit_backoff():
+    """A rate limit hit by one sibling backs off both, with one call."""
+    service = _SlowFailingService(error=PyViCareRateLimitError({"extendedPayload": {
+        "name": "RATE_LIMIT_EXCEEDED",
+        "requestCountLimit": 1450,
+        "limitReset": 1790880011000,
+    }}))
+    pump, gateway = _siblings(service)
+
+    _tick(pump, gateway)
+
+    assert service.fetches == 1
+    for device in (pump, gateway):
+        assert "rate limit" in device.health.last_error.lower()
+    # Armed once, not doubled by the sibling.
+    assert pump._state.backoff[pump._account] == 300.0
 
 
 def test_rate_limit_backs_off_without_further_calls():

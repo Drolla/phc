@@ -51,6 +51,10 @@ class ViessmannBackoffError(Exception):
     """An attempt was skipped because this account is in backoff."""
 
 
+class ViessmannSharedFailure(Exception):
+    """A sibling's fetch of the same gateway failed while this device waited."""
+
+
 class _ViessmannState:
     """The PyViCare clients and feature caches one system's devices share.
 
@@ -75,6 +79,8 @@ class _ViessmannState:
         self.features_cache: dict[tuple[int, str], tuple[float, dict]] = {}
         self.features_locks: dict[tuple[int, str], threading.Lock] = {}
         self.cache_lock = threading.Lock()
+        # Last failed fetch per gateway, reused by a sibling that waited.
+        self.features_failures: dict[tuple[int, str], tuple[float, Exception]] = {}
         # Per account, while it is in backoff.
         self.failed_at: dict[tuple[str, str], float] = {}
         self.backoff: dict[tuple[str, str], float] = {}
@@ -174,14 +180,14 @@ class ViessmannDevice(Device):
         Double-checked locking: the fast path outside the lock keeps
         uncontended polls cheap, and the re-check inside it means that when
         several devices come due in the same tick, exactly one of them
-        performs the fetch and the rest reuse its result.
+        performs the fetch and the rest reuse its result -- or its failure.
         """
         config = self._device_config()
         key = (config.accessor.id, config.accessor.serial)
 
-        mono = time.monotonic()
+        started = time.monotonic()
         cached = self._state.features_cache.get(key)
-        if cached is not None and (mono - cached[0]) < self._cache_time:
+        if cached is not None and (started - cached[0]) < self._cache_time:
             return _by_feature(cached[1], self._device_id)
 
         with self._state.lock_for(key):
@@ -189,10 +195,19 @@ class ViessmannDevice(Device):
             cached = self._state.features_cache.get(key)
             if cached is not None and (mono - cached[0]) < self._cache_time:
                 return _by_feature(cached[1], self._device_id)
-            payload = config.service.fetch_all_features(config.accessor)
+            # A sibling's call failed while this one waited: reuse its error.
+            failed = self._state.features_failures.get(key)
+            if failed is not None and failed[0] >= started:
+                raise ViessmannSharedFailure(f"{type(failed[1]).__name__}: {failed[1]}")
+            try:
+                payload = config.service.fetch_all_features(config.accessor)
+            except Exception as exc:
+                self._state.features_failures[key] = (time.monotonic(), exc)
+                raise
             # Only a successful fetch reaches here, so a failure never
             # populates the cache and the next poll retries instead of
             # serving an error for a whole cache_time.
+            self._state.features_failures.pop(key, None)
             self._state.features_cache[key] = (mono, payload)
             return _by_feature(payload, self._device_id)
 
@@ -307,7 +322,7 @@ class ViessmannDevice(Device):
 
     def _report(self, exc: Exception, prefix: str = "") -> None:
         """Report one failure, arming backoff for the kinds retrying cannot fix."""
-        if isinstance(exc, ViessmannBackoffError):
+        if isinstance(exc, ViessmannBackoffError | ViessmannSharedFailure):
             self.report_failure(f"{prefix}{exc}")
             return
 
