@@ -1,0 +1,41 @@
+heartbeat: 1s
+
+log:
+  - dest: stdout
+    levels:
+      default: INFO
+
+# Reads a SolarEdge inverter and its grid meter locally over Modbus TCP:
+# no SolarEdge account, no API credits. Enable Modbus TCP on the inverter
+# first (SetApp, Site Communication), then run
+#   python -m phc.devices.solaredge_modbus.discover --host <inverter IP address>
+# which lists what your inverter reports and the device_profiles to use.
+# !placeholder makes this file refuse to start until host is filled in.
+# See docs/solaredge-modbus.md.
+modules:
+  solaredge_modbus:
+    host: !placeholder <inverter IP address>
+
+# Every device polls on the module's 5s default. Devices of one inverter
+# share its single Modbus connection and each reading.
+devices:
+  - { id: pv-inverter, module: solaredge_modbus, name: PV Inverter,
+      device_profile: inverter_three_phase }
+  - { id: pv-meter,    module: solaredge_modbus, name: PV Grid Meter,
+      device_profile: meter_three_phase }
+  - { id: pv-site,     module: solaredge_modbus, name: PV Site,
+      device_profile: site }
+
+# min_interval: 1m caps how often the feed-in task fires, since power changes
+# on nearly every 5-second poll (see docs/configuration.md#min_interval--retrigger-cooldown).
+tasks:
+  - tag: report_feed_in
+    description: "Log grid feed-in whenever it changes, at most once a minute"
+    condition: { device: "pv-site.feed_in", changed: true }
+    min_interval: 1m
+    action: { kind: log, device: "pv-site.feed_in", message: "Grid feed-in: {text}" }
+
+  - tag: report_inverter_fault
+    description: "Log when the inverter reports a fault"
+    condition: { device: "pv-inverter.problem", changed: true }
+    action: { kind: log, device: "pv-inverter.problem", message: "Inverter: {text}" }

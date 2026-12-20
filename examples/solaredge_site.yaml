@@ -38,10 +38,10 @@ tasks:
     description: "Log the current PV output whenever it changes, at most once a minute"
     condition: { device: "pv-live.production", changed: true }
     min_interval: 1m
-    action: { kind: log, device: "pv-live", message: "PV output changed to {state} W" }
+    action: { kind: log, device: "pv-live.production", message: "PV output changed to {text}" }
 
   - tag: report_feed_in
     description: "Log grid feed-in whenever it changes, at most once a minute"
     condition: { device: "pv-live.feed_in", changed: true }
     min_interval: 1m
-    action: { kind: log, device: "pv-live", message: "Grid feed-in changed to {state} W" }
+    action: { kind: log, device: "pv-live.feed_in", message: "Grid feed-in changed to {text}" }
