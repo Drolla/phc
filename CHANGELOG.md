@@ -10,7 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 **New features**
 
+- `viessmann_eebus`: power, energy and SG-ready status of a Vitocal heat pump, read locally over EEBUS from its Vitoconnect, plus a `discover` command. New dependency: `pyeebus`. See [`docs/viessmann-eebus.md`](docs/viessmann-eebus.md).
 - `solaredge_modbus`: live SolarEdge inverter, meter, battery and site readings over local Modbus TCP, plus a `discover` command. New dependency: `pymodbus`. See [`docs/solaredge-modbus.md`](docs/solaredge-modbus.md).
+- Device modules can implement `async close()`, awaited when the scheduler shuts down. See [`docs/developer/writing-a-device-module.md`](docs/developer/writing-a-device-module.md).
 - Endpoint `min`/`max` now also validate readings: a value outside the range is ignored and the endpoint shows N/A, with one log warning per streak. See [`docs/concepts.md`](docs/concepts.md).
 
 **Improvements**
@@ -19,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The `zway`, `matter`, `meteoswiss`, `open_meteo`, `waveplus_bridge` and `viessmann` sensor endpoints, and the device template, ship default `min`/`max` ranges.
 - `solaredge` stays within API v2's 2,000 free credits a month: its endpoints come in four `device_profile`s (`live`, `site_power`, `today`, `totals`), each polled on its own `update:`. See [`docs/solaredge.md`](docs/solaredge.md).
 - `solaredge.authorize` no longer needs `--device` when the config's SolarEdge devices share one site.
+- On shutdown, tasks still pending on the scheduler's loop are cancelled instead of destroyed with it.
 
 **Breaking changes**
 
