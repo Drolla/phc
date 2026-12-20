@@ -243,9 +243,11 @@ several values at once, `command_extras` supplies the rest:
 Keep such a fixed value in step with reality: a stale `shift` here would
 quietly undo a shift set elsewhere every time the slope is written.
 
-Setting `min`/`max` with `on_invalid: reject` is worth doing on every
-writable endpoint — it stops an out-of-range value locally instead of
-spending an API call to be told no.
+Setting `min`/`max` is worth doing on every writable endpoint — a write
+outside it is rejected locally (`on_invalid: reject` is the default)
+instead of spending an API call to be told no. The same range also applies
+to the value read back: a setpoint changed outside it, in the ViCare app
+for example, shows as N/A until the range is widened.
 
 Some commands are reported but refused (`isExecutable: false`) — a
 compressor's `setActive`, for instance, or a hysteresis command while the
