@@ -368,7 +368,7 @@ tasks:
     description: "Log the Bern temperature reading, at most once a minute"
     condition: { device: "weather.meteo-bern.temperature", changed: true }
     min_interval: 1m
-    action: { kind: log, device: "weather.meteo-bern", message: "Bern temperature changed to {state}" }
+    action: { kind: log, device: "weather.meteo-bern.temperature", message: "Bern temperature changed to {text}" }
 
   - tag: surveillance_tag_reader
     description: "Tag reader lock/unlock arms/disarms surveillance"

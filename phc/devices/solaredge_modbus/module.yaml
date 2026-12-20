@@ -260,7 +260,7 @@ device_profiles:
       - { key: state_of_energy, endpoint_profile: percent, name: State of Charge,
           description: "How full the battery is", source: battery, field: state_of_energy }
       - { key: dc_power, endpoint_profile: power, name: Power,
-          description: "Battery power: positive discharging, negative charging",
+          description: "Battery charge or discharge power",
           source: battery, field: dc_power }
       - { key: charging, endpoint_profile: flag, name: Charging,
           values: { false: "not charging", true: "charging" },
@@ -280,7 +280,7 @@ device_profiles:
       - { key: dc_voltage, endpoint_profile: voltage, name: Voltage,
           description: "Battery voltage", source: battery, field: dc_voltage }
       - { key: dc_current, endpoint_profile: current, name: Current,
-          description: "Battery current: positive discharging, negative charging",
+          description: "Battery charge or discharge current",
           source: battery, field: dc_current }
       - { key: temperature, endpoint_profile: temperature, name: Temperature,
           description: "Average battery temperature", source: battery, field: temperature }
