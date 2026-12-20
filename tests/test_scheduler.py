@@ -825,6 +825,121 @@ def test_start_and_stop_hook_exceptions_are_caught_and_do_not_block_siblings_or_
     assert "stop hook" in caplog.text
 
 
+# ---------- device close() ----------
+
+def _closing_device(name, closed, *, error=None, hang=False):
+    """A VirtualDevice whose close() records (name, its loop) in `closed`."""
+    import asyncio
+
+    from phc.core.endpoint import Endpoint
+    from phc.devices.virtual.device import VirtualDevice
+
+    class ClosingDevice(VirtualDevice):
+        async def close(self):
+            closed.append((name, asyncio.get_running_loop()))
+            if hang:
+                await asyncio.sleep(60)
+            if error is not None:
+                raise error
+
+    return ClosingDevice(name, endpoints=[Endpoint("state", writable=True)], update_interval=1.0)
+
+
+def test_close_awaits_every_device_close_once_on_the_scheduler_loop():
+    closed: list = []
+    devices = {name: _closing_device(name, closed) for name in ("a", "b")}
+    scheduler = Scheduler(devices)
+    scheduler.tick(now=0.0)
+    loop = scheduler._loop
+
+    scheduler.close()
+    scheduler.close()  # idempotent: the loop is gone, nothing closes twice
+
+    assert sorted(name for name, _ in closed) == ["a", "b"]
+    assert all(owner is loop for _, owner in closed)
+    assert loop.is_closed()
+
+
+def test_close_without_a_loop_closes_no_device():
+    closed: list = []
+    scheduler = Scheduler({"a": _closing_device("a", closed)})
+    scheduler.close()
+    assert closed == []
+
+
+def test_a_failing_or_hanging_device_close_does_not_block_the_others(monkeypatch, caplog):
+    import phc.core.scheduler as scheduler_module
+
+    monkeypatch.setattr(scheduler_module, "DEVICE_CLOSE_TIMEOUT", 0.05)
+    closed: list = []
+    devices = {"boom": _closing_device("boom", closed, error=RuntimeError("close boom")),
+               "stuck": _closing_device("stuck", closed, hang=True),
+               "ok": _closing_device("ok", closed)}
+    scheduler = Scheduler(devices)
+    scheduler.tick(now=0.0)
+    sched_logger = logging.getLogger("phc.scheduler")
+    sched_logger.addHandler(caplog.handler)
+    try:
+        with caplog.at_level("WARNING", logger="phc.scheduler"):
+            scheduler.close()
+    finally:
+        sched_logger.removeHandler(caplog.handler)
+
+    assert sorted(name for name, _ in closed) == ["boom", "ok", "stuck"]
+    assert "closing device boom failed" in caplog.text
+    assert "closing device stuck timed out" in caplog.text
+    assert scheduler._loop is None
+
+
+def test_run_forever_closes_devices_after_the_stop_hooks():
+    order: list = []
+    closed: list = []
+    device = _closing_device("a", closed)
+
+    async def on_stop(devices):
+        order.append("stop hook")
+
+    original = device.close
+
+    async def close():
+        await original()
+        order.append("device close")
+
+    device.close = close
+    scheduler = Scheduler({"a": device}, heartbeat=0.01, stop_hooks=[on_stop])
+    thread = _run_forever_in_thread(scheduler)
+    scheduler.stop()
+    thread.join(timeout=2.0)
+
+    assert not thread.is_alive()
+    assert order == ["stop hook", "device close"]
+
+
+def test_close_cancels_tasks_left_pending_on_the_loop():
+    import asyncio
+
+    cancelled = []
+
+    async def forever():
+        try:
+            await asyncio.sleep(3600)
+        except asyncio.CancelledError:
+            cancelled.append(True)
+            raise
+
+    scheduler = Scheduler({})
+    scheduler._ensure_runtime()
+    loop = scheduler._loop
+    loop.run_until_complete(asyncio.sleep(0))
+    task = loop.create_task(forever())
+    loop.run_until_complete(asyncio.sleep(0))  # let it reach its await
+
+    scheduler.close()
+
+    assert cancelled == [True]
+    assert task.cancelled()
+
+
 # ---------- heartbeat grid, shutdown latency, and the two clocks ----------
 
 def test_run_forever_holds_the_heartbeat_grid_despite_slow_ticks():

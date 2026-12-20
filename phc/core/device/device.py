@@ -82,6 +82,17 @@ class Device:
         """Optional one-time init hook (e.g. open a connection). No-op by default."""
         pass
 
+    async def close(self) -> None:
+        """Optional shutdown hook: release what the device opened. No-op by default.
+
+        Awaited once by Scheduler.close(), on the loop the device was polled
+        on, after the last tick -- for a connection or server whose asyncio
+        objects belong to that loop and should be shut down properly rather
+        than destroyed with it. Bounded by a timeout; an exception is
+        logged and does not stop the other devices from closing. Devices
+        sharing one resource (via self.context) must make closing it
+        idempotent: each of them is closed."""
+
     def report_failure(self, error: str) -> None:
         """Report an I/O failure this device handled itself.
 
