@@ -5,38 +5,43 @@ log:
     levels:
       default: INFO
 
-intervals:
-  solar: 15m
-
 # client_id/client_secret come from your application in the SolarEdge
 # developer platform; !placeholder makes this file refuse to start until
 # they are filled in (see docs/configuration.md#placeholder-values). Then
 # authorize PHC once with
 #   python -m phc.devices.solaredge.authorize --config examples/solaredge_site.yaml
 # which writes token_file. See docs/solaredge.md.
-devices:
-  - id: solaredge-site
-    module: solaredge
-    name: PV System
-    update: solar
+modules:
+  solaredge:
     site_id: !placeholder <SolarEdge site id>
     client_id: !placeholder <Client ID>
     client_secret: !placeholder <Client secret>
     token_file: !placeholder </absolute/path/to/solaredge_token.json>
 
+# SolarEdge's free API allows 2,000 calls a month, one per fetch. Each
+# device polls on its own interval and makes only the calls its profile
+# needs, which together come to about 1,700 calls a month:
+#   pv-live    meters                      every 30m  ~1,490
+#   pv-today   energy_today                every 6h     ~125
+#   pv-totals  lifetime_energy, energy     every day     ~60
+devices:
+  - { id: pv-live,   module: solaredge, name: PV Live,   device_profile: live,   update: 30m }
+  - { id: pv-today,  module: solaredge, name: PV Today,  device_profile: today,  update: 6h }
+  - { id: pv-totals, module: solaredge, name: PV Totals, device_profile: totals, update: 1D }
+
 # min_interval: 1m on each task caps how often it can fire -- a no-op in
-# practice at this module's own 15-minute poll cadence, but guards against
+# practice at pv-live's 30-minute poll cadence, but guards against
 # a shorter update: later without silently losing the cap (see
 # docs/configuration.md#min_interval--retrigger-cooldown).
 tasks:
   - tag: report_current_power
     description: "Log the current PV output whenever it changes, at most once a minute"
-    condition: { device: "solaredge-site.current_power", changed: true }
+    condition: { device: "pv-live.production", changed: true }
     min_interval: 1m
-    action: { kind: log, device: "solaredge-site", message: "PV output changed to {state} W" }
+    action: { kind: log, device: "pv-live", message: "PV output changed to {state} W" }
 
   - tag: report_feed_in
     description: "Log grid feed-in whenever it changes, at most once a minute"
-    condition: { device: "solaredge-site.feed_in", changed: true }
+    condition: { device: "pv-live.feed_in", changed: true }
     min_interval: 1m
-    action: { kind: log, device: "solaredge-site", message: "Grid feed-in changed to {state} W" }
+    action: { kind: log, device: "pv-live", message: "Grid feed-in changed to {state} W" }

@@ -85,3 +85,31 @@ def test_login_refuses_a_different_site(login_env, monkeypatch, tmp_path):
         asyncio.run(authorize.login(params, open_browser=True, timeout=10))
     assert not fake.token_posts
     assert not (tmp_path / "token.json").exists()
+
+
+def _system_config(tmp_path, devices):
+    """Write a config with `devices` ((id, site_id) pairs) sharing one token file."""
+    path = tmp_path / "system.yaml"
+    entries = "\n".join(
+        f"  - {{ id: {dev_id}, module: solaredge, device_profile: today, site_id: '{site}' }}"
+        for dev_id, site in devices)
+    path.write_text(f"""
+heartbeat: 1s
+modules:
+  solaredge: {{ client_id: cid, client_secret: secret, token_file: {(tmp_path / 't.json').as_posix()} }}
+devices:
+{entries}
+""")
+    return str(path)
+
+
+def test_find_device_accepts_several_devices_of_one_site(tmp_path):
+    config = _system_config(tmp_path, [("a", "1"), ("b", "1")])
+    assert authorize.find_device(config, None)._site_id == "1"
+
+
+def test_find_device_asks_for_a_choice_between_sites(tmp_path):
+    config = _system_config(tmp_path, [("a", "1"), ("b", "2")])
+    with pytest.raises(authorize._LoginError, match="--device"):
+        authorize.find_device(config, None)
+    assert authorize.find_device(config, "b")._site_id == "2"

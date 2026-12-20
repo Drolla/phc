@@ -16,10 +16,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `examples/full_house_system.yaml`: the history graphs now show radon and outside temperature/humidity separately.
 - The `zway`, `matter`, `meteoswiss`, `open_meteo`, `waveplus_bridge` and `viessmann` sensor endpoints, and the device template, ship default `min`/`max` ranges.
+- `solaredge` stays within API v2's 2,000 free credits a month: its endpoints come in four `device_profile`s (`live`, `site_power`, `today`, `totals`), each polled on its own `update:`. See [`docs/solaredge.md`](docs/solaredge.md).
+- `solaredge.authorize` no longer needs `--device` when the config's SolarEdge devices share one site.
 
 **Breaking changes**
 
 - `on_invalid` now defaults to `reject`: a write outside `min`/`max` raises instead of being sent. Set `on_invalid: pass` for the old behaviour.
+- A `solaredge` device needs a `device_profile:`; without one it has no endpoints. `current_power` is now in `site_power`, the `live` profile has `production`.
 
 ### 2026-12-15
 
