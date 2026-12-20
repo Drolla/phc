@@ -1,0 +1,303 @@
+description: >
+  Live readings of a SolarEdge inverter, its meters and batteries, read
+  locally over SunSpec Modbus TCP. Needs Modbus TCP enabled on the inverter
+  (SetApp, Site Communication); no SolarEdge account or cloud access, and
+  no API credits. Add one device per inverter, meter, battery or site view,
+  each with a device_profile. See docs/solaredge-modbus.md.
+
+update: "5s"
+
+parameters:
+  - name: host
+    override: required
+    description: >
+      IP address or host name of the inverter, e.g. "192.168.1.101".
+      Usually set once under modules.solaredge_modbus for every device.
+  - name: port
+    override: allowed
+    default: 1502
+    description: >
+      Modbus TCP port of the inverter. 1502 on most models, 502 on some
+      older ones.
+  - name: unit_id
+    override: allowed
+    default: 1
+    description: >
+      Modbus device id of the inverter. Set it to read a follower inverter
+      through its leader.
+  - name: meter
+    override: allowed
+    default: 1
+    description: >
+      Which meter connected to the inverter the meter endpoints read: 1, 2
+      or 3.
+  - name: battery
+    override: allowed
+    default: 1
+    description: >
+      Which battery connected to the inverter the battery endpoints read:
+      1, 2 or 3.
+  - name: request_timeout
+    override: allowed
+    default: "3s"
+    description: >
+      How long to wait for the inverter to answer one request (e.g. "3s").
+  - name: cache_time
+    override: allowed
+    default: "1s"
+    description: >
+      How long devices of one inverter share a reading (e.g. "1s"). It does
+      not change how often a device polls: that is its `update:`.
+
+endpoint_parameters:
+  - name: source
+    description: >
+      What the endpoint reads: "inverter", "meter", "battery", "storage"
+      (the inverter's own state of charge, on models without a battery
+      block), or "site" (power flows derived from inverter and grid meter).
+  - name: field
+    description: >
+      Value of that source, e.g. "ac_power". docs/solaredge-modbus.md lists
+      every field of every source.
+
+endpoint_profiles:
+  power:
+    type: float
+    unit: "W"
+  apparent_power:
+    type: float
+    unit: "VA"
+  reactive_power:
+    type: float
+    unit: "var"
+  power_factor:
+    type: float
+    unit: "%"
+    min: -100
+    max: 100
+  current:
+    type: float
+    unit: "A"
+  voltage:
+    type: float
+    unit: "V"
+    min: 0
+    max: 1500
+  frequency:
+    type: float
+    unit: "Hz"
+    min: 40
+    max: 70
+  energy:
+    type: float
+    unit: "kWh"
+    min: 0
+  temperature:
+    type: float
+    unit: "°C"
+    min: -40
+    max: 120
+  percent:
+    type: float
+    unit: "%"
+    min: 0
+    max: 100
+  inverter_status:
+    type: int
+    values: { 1: "off", 2: "sleeping", 3: "starting", 4: "producing", 5: "throttled",
+              6: "shutting down", 7: "fault", 8: "standby" }
+  battery_status:
+    type: int
+    values: { 0: "off", 1: "standby", 2: "initializing", 3: "charging", 4: "discharging",
+              5: "fault", 6: "preserving charge", 7: "idle", 10: "power saving" }
+  flag:
+    type: bool
+  code:
+    type: int
+  text:
+    type: str
+
+device_profiles:
+  inverter:
+    description: Inverter output, input and status
+    endpoints:
+      - { key: ac_power, endpoint_profile: power, name: AC Power,
+          description: "Power the inverter delivers to the grid and home",
+          source: inverter, field: ac_power }
+      - { key: ac_current, endpoint_profile: current, name: AC Current,
+          description: "Total AC output current", source: inverter, field: ac_current }
+      - { key: ac_voltage, endpoint_profile: voltage, name: AC Voltage,
+          description: "AC voltage, phase A to neutral", source: inverter, field: ac_voltage }
+      - { key: ac_frequency, endpoint_profile: frequency, name: Grid Frequency,
+          description: "Grid frequency", source: inverter, field: ac_frequency }
+      - { key: dc_power, endpoint_profile: power, name: DC Power,
+          description: "Power coming in from the panels", source: inverter, field: dc_power }
+      - { key: dc_current, endpoint_profile: current, name: DC Current,
+          description: "DC input current", source: inverter, field: dc_current }
+      - { key: dc_voltage, endpoint_profile: voltage, name: DC Voltage,
+          description: "DC input voltage", source: inverter, field: dc_voltage }
+      - { key: energy_total, endpoint_profile: energy, name: Lifetime Energy,
+          description: "Energy produced since installation",
+          source: inverter, field: energy_total }
+      - { key: temperature, endpoint_profile: temperature, name: Temperature,
+          description: "Heatsink temperature; unavailable while the inverter sleeps",
+          source: inverter, field: temperature }
+      - { key: status, endpoint_profile: inverter_status, name: Status,
+          description: "What the inverter is doing", source: inverter, field: status }
+      - { key: problem, endpoint_profile: flag, name: Problem,
+          values: { false: "ok", true: "fault" },
+          description: "Whether the inverter reports a fault", source: inverter, field: problem }
+
+  inverter_three_phase:
+    description: Three-phase inverter output, input and status, with each phase
+    endpoints:
+      - { key: ac_power, endpoint_profile: power, name: AC Power,
+          description: "Power the inverter delivers to the grid and home",
+          source: inverter, field: ac_power }
+      - { key: ac_current, endpoint_profile: current, name: AC Current,
+          description: "Total AC output current", source: inverter, field: ac_current }
+      - { key: ac_current_a, endpoint_profile: current, name: AC Current A,
+          description: "AC output current, phase A", source: inverter, field: ac_current_a }
+      - { key: ac_current_b, endpoint_profile: current, name: AC Current B,
+          description: "AC output current, phase B", source: inverter, field: ac_current_b }
+      - { key: ac_current_c, endpoint_profile: current, name: AC Current C,
+          description: "AC output current, phase C", source: inverter, field: ac_current_c }
+      - { key: ac_voltage, endpoint_profile: voltage, name: AC Voltage,
+          description: "AC voltage, phase A to neutral", source: inverter, field: ac_voltage }
+      - { key: ac_voltage_an, endpoint_profile: voltage, name: AC Voltage A,
+          description: "AC voltage, phase A to neutral", source: inverter, field: ac_voltage_an }
+      - { key: ac_voltage_bn, endpoint_profile: voltage, name: AC Voltage B,
+          description: "AC voltage, phase B to neutral", source: inverter, field: ac_voltage_bn }
+      - { key: ac_voltage_cn, endpoint_profile: voltage, name: AC Voltage C,
+          description: "AC voltage, phase C to neutral", source: inverter, field: ac_voltage_cn }
+      - { key: ac_frequency, endpoint_profile: frequency, name: Grid Frequency,
+          description: "Grid frequency", source: inverter, field: ac_frequency }
+      - { key: dc_power, endpoint_profile: power, name: DC Power,
+          description: "Power coming in from the panels", source: inverter, field: dc_power }
+      - { key: dc_current, endpoint_profile: current, name: DC Current,
+          description: "DC input current", source: inverter, field: dc_current }
+      - { key: dc_voltage, endpoint_profile: voltage, name: DC Voltage,
+          description: "DC input voltage", source: inverter, field: dc_voltage }
+      - { key: energy_total, endpoint_profile: energy, name: Lifetime Energy,
+          description: "Energy produced since installation",
+          source: inverter, field: energy_total }
+      - { key: temperature, endpoint_profile: temperature, name: Temperature,
+          description: "Heatsink temperature; unavailable while the inverter sleeps",
+          source: inverter, field: temperature }
+      - { key: status, endpoint_profile: inverter_status, name: Status,
+          description: "What the inverter is doing", source: inverter, field: status }
+      - { key: problem, endpoint_profile: flag, name: Problem,
+          values: { false: "ok", true: "fault" },
+          description: "Whether the inverter reports a fault", source: inverter, field: problem }
+
+  meter:
+    description: Power and energy at a SolarEdge meter
+    endpoints:
+      - { key: ac_power, endpoint_profile: power, name: Power,
+          description: "Power through the meter: positive towards the grid, negative from it",
+          source: meter, field: ac_power }
+      - { key: export_power, endpoint_profile: power, name: Export Power,
+          description: "Power flowing towards the grid", source: meter, field: export_power }
+      - { key: import_power, endpoint_profile: power, name: Import Power,
+          description: "Power flowing in from the grid", source: meter, field: import_power }
+      - { key: energy_exported, endpoint_profile: energy, name: Energy Exported,
+          description: "Energy that flowed towards the grid, in total",
+          source: meter, field: energy_exported }
+      - { key: energy_imported, endpoint_profile: energy, name: Energy Imported,
+          description: "Energy that flowed in from the grid, in total",
+          source: meter, field: energy_imported }
+      - { key: ac_current, endpoint_profile: current, name: Current,
+          description: "Total current through the meter", source: meter, field: ac_current }
+      - { key: ac_voltage, endpoint_profile: voltage, name: Voltage,
+          description: "Average voltage, phase to neutral", source: meter, field: ac_voltage }
+      - { key: ac_frequency, endpoint_profile: frequency, name: Frequency,
+          description: "Grid frequency at the meter", source: meter, field: ac_frequency }
+
+  meter_three_phase:
+    description: Power and energy at a three-phase SolarEdge meter, with each phase
+    endpoints:
+      - { key: ac_power, endpoint_profile: power, name: Power,
+          description: "Power through the meter: positive towards the grid, negative from it",
+          source: meter, field: ac_power }
+      - { key: ac_power_a, endpoint_profile: power, name: Power A,
+          description: "Power through the meter, phase A", source: meter, field: ac_power_a }
+      - { key: ac_power_b, endpoint_profile: power, name: Power B,
+          description: "Power through the meter, phase B", source: meter, field: ac_power_b }
+      - { key: ac_power_c, endpoint_profile: power, name: Power C,
+          description: "Power through the meter, phase C", source: meter, field: ac_power_c }
+      - { key: export_power, endpoint_profile: power, name: Export Power,
+          description: "Power flowing towards the grid", source: meter, field: export_power }
+      - { key: import_power, endpoint_profile: power, name: Import Power,
+          description: "Power flowing in from the grid", source: meter, field: import_power }
+      - { key: energy_exported, endpoint_profile: energy, name: Energy Exported,
+          description: "Energy that flowed towards the grid, in total",
+          source: meter, field: energy_exported }
+      - { key: energy_imported, endpoint_profile: energy, name: Energy Imported,
+          description: "Energy that flowed in from the grid, in total",
+          source: meter, field: energy_imported }
+      - { key: ac_current, endpoint_profile: current, name: Current,
+          description: "Total current through the meter", source: meter, field: ac_current }
+      - { key: ac_current_a, endpoint_profile: current, name: Current A,
+          description: "Current through the meter, phase A", source: meter, field: ac_current_a }
+      - { key: ac_current_b, endpoint_profile: current, name: Current B,
+          description: "Current through the meter, phase B", source: meter, field: ac_current_b }
+      - { key: ac_current_c, endpoint_profile: current, name: Current C,
+          description: "Current through the meter, phase C", source: meter, field: ac_current_c }
+      - { key: ac_voltage, endpoint_profile: voltage, name: Voltage,
+          description: "Average voltage, phase to neutral", source: meter, field: ac_voltage }
+      - { key: ac_voltage_an, endpoint_profile: voltage, name: Voltage A,
+          description: "Voltage, phase A to neutral", source: meter, field: ac_voltage_an }
+      - { key: ac_voltage_bn, endpoint_profile: voltage, name: Voltage B,
+          description: "Voltage, phase B to neutral", source: meter, field: ac_voltage_bn }
+      - { key: ac_voltage_cn, endpoint_profile: voltage, name: Voltage C,
+          description: "Voltage, phase C to neutral", source: meter, field: ac_voltage_cn }
+      - { key: ac_frequency, endpoint_profile: frequency, name: Frequency,
+          description: "Grid frequency at the meter", source: meter, field: ac_frequency }
+
+  battery:
+    description: Charge, power and status of a SolarEdge battery
+    endpoints:
+      - { key: state_of_energy, endpoint_profile: percent, name: State of Charge,
+          description: "How full the battery is", source: battery, field: state_of_energy }
+      - { key: dc_power, endpoint_profile: power, name: Power,
+          description: "Battery power: positive discharging, negative charging",
+          source: battery, field: dc_power }
+      - { key: charging, endpoint_profile: flag, name: Charging,
+          values: { false: "not charging", true: "charging" },
+          description: "Whether the battery is charging", source: battery, field: charging }
+      - { key: status, endpoint_profile: battery_status, name: Status,
+          description: "What the battery is doing", source: battery, field: status }
+      - { key: energy_available, endpoint_profile: energy, name: Energy Available,
+          description: "Energy stored in the battery now", source: battery, field: energy_available }
+      - { key: energy_imported, endpoint_profile: energy, name: Energy Charged,
+          description: "Energy charged into the battery, in total",
+          source: battery, field: energy_imported }
+      - { key: energy_exported, endpoint_profile: energy, name: Energy Discharged,
+          description: "Energy discharged from the battery, in total",
+          source: battery, field: energy_exported }
+      - { key: state_of_health, endpoint_profile: percent, name: State of Health,
+          description: "Battery capacity left, relative to new", source: battery, field: state_of_health }
+      - { key: dc_voltage, endpoint_profile: voltage, name: Voltage,
+          description: "Battery voltage", source: battery, field: dc_voltage }
+      - { key: dc_current, endpoint_profile: current, name: Current,
+          description: "Battery current: positive discharging, negative charging",
+          source: battery, field: dc_current }
+      - { key: temperature, endpoint_profile: temperature, name: Temperature,
+          description: "Average battery temperature", source: battery, field: temperature }
+
+  # Same keys as the cloud solaredge module's `live` profile.
+  site:
+    description: Site power flows from the inverter and the grid meter
+    endpoints:
+      - { key: production, endpoint_profile: power, name: Production,
+          description: "Power the inverter delivers, including battery discharge",
+          source: site, field: production }
+      - { key: consumption, endpoint_profile: power, name: Consumption,
+          description: "Total power consumed by the site", source: site, field: consumption }
+      - { key: self_consumption, endpoint_profile: power, name: Self Consumption,
+          description: "Self-produced power consumed directly on site",
+          source: site, field: self_consumption }
+      - { key: feed_in, endpoint_profile: power, name: Feed In,
+          description: "Self-produced power exported to the grid", source: site, field: feed_in }
+      - { key: purchased, endpoint_profile: power, name: Purchased,
+          description: "Power purchased from the grid", source: site, field: purchased }
