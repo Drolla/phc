@@ -176,6 +176,7 @@ Located in [`docs/`](docs/):
   - [`docs/matter.md`](docs/matter.md)
   - [`docs/viessmann.md`](docs/viessmann.md)
   - [`docs/solaredge.md`](docs/solaredge.md)
+  - [`docs/solaredge-modbus.md`](docs/solaredge-modbus.md)
   - [`docs/system-monitor.md`](docs/system-monitor.md)
 - Raspberry Pi installation — [`docs/raspberry-pi-install.md`](docs/raspberry-pi-install.md)
 

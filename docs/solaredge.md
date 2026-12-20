@@ -6,6 +6,10 @@ Monitoring API (v2). There is nothing to install at the site: the inverter
 already reports to SolarEdge's cloud, and PHC reads the same data the
 SolarEdge app shows.
 
+For live readings every few seconds, without credits, read the inverter
+over the local network instead, or as well: see
+[SolarEdge Local Integration](solaredge-modbus.md).
+
 ```yaml
 modules:
   solaredge:
