@@ -50,4 +50,4 @@ tasks:
     description: "Log the cellar office's radon reading, at most once a minute"
     condition: { device: "cellar_office.radon", changed: true }
     min_interval: 1m
-    action: { kind: log, device: "cellar_office", message: "cellar_office radon changed to {state}" }
+    action: { kind: log, device: "cellar_office.radon", message: "cellar_office radon changed to {text}" }
