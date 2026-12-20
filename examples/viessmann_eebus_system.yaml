@@ -1,0 +1,39 @@
+heartbeat: 1s
+
+log:
+  - dest: stdout
+    levels:
+      default: INFO
+
+# Reads a Viessmann Vitocal heat pump locally over EEBUS, through its
+# Vitoconnect: no Viessmann account, no cloud. Find the Vitoconnect's SKI
+# with
+#   python -m phc.devices.viessmann_eebus.discover discover
+# put it below, and start PHC. Then pair on the Vitoconnect, while PHC runs:
+# open its web interface (http://<Vitoconnect IP address>/), start the
+# discovery in the EEBUS configuration, and add the discovered "Pylon Home
+# Control" to the trusted devices. !placeholder makes this file refuse to
+# start until the SKI is filled in. See docs/viessmann-eebus.md#pair.
+#
+# PHC's EEBUS identity (certificate and key) is created on first start in
+# the module's identity_dir, ~/.phc/viessmann_eebus by default. The
+# Vitoconnect pairs with that identity: keep the directory.
+devices:
+  - id: heatpump
+    module: viessmann_eebus
+    name: Heat Pump
+    ski: !placeholder <Vitoconnect SKI, from discover>
+
+# Power changes on nearly every update, so the power task fires at most
+# once a minute (see docs/configuration.md#min_interval--retrigger-cooldown).
+tasks:
+  - tag: log_power
+    description: "Log the heat pump's power draw whenever it changes, at most once a minute"
+    condition: { device: "heatpump.power", changed: true }
+    min_interval: 1m
+    action: { kind: log, device: "heatpump.power", message: "Heat pump power: {text}" }
+
+  - tag: log_sg_ready
+    description: "Log when the utility blocks the heat pump (SG Ready 1)"
+    condition: { device: "heatpump.sg_ready_condition_1", changed: true }
+    action: { kind: log, device: "heatpump.sg_ready_condition_1", message: "SG Ready 1: {text}" }

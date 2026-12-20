@@ -79,6 +79,12 @@ class AcmeWidgetDevice(Device):
 
 - `setup()` — optional one-time init (open a connection, read `self.params`
   into instance attributes). No-op by default.
+- `async close()` — optional shutdown hook, awaited once when the
+  `Scheduler` closes, on the loop the device was polled on. Stop what the
+  device started there (a long-lived connection, a server). Bounded by a
+  timeout; an exception is logged and never blocks other devices. Devices
+  sharing a resource through `self.context` are each closed, so make
+  closing it idempotent. No-op by default.
 - `receive()`/`transmit(state)` — the default, synchronous I/O pair. Write
   plain blocking code here (a serial port, a sync SDK); PHC bridges it onto
   a worker thread automatically. `receive()` returns

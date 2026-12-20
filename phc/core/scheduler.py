@@ -24,6 +24,9 @@ CONFIG_KEYS = ("heartbeat", "max_workers", "fetch_timeout")
 # Bounds how long one slow device can stall the tick.
 DEFAULT_FETCH_TIMEOUT = "5s"
 
+# Bounds how long one device's close() can hold up shutdown (seconds).
+DEVICE_CLOSE_TIMEOUT = 5.0
+
 
 def parse_settings(raw: dict) -> dict:
     """Scheduler settings from a parsed system YAML, as Scheduler kwargs.
@@ -132,16 +135,51 @@ class Scheduler:
             self._loop.set_default_executor(self._pool)
 
     def close(self):
-        """Release the thread pool and event loop.
+        """Close every device, then release the thread pool and event loop.
 
-        In-flight blocking fetches are not waited on (a thread can't be
-        force-cancelled); they finish and are discarded."""
-        if self._pool is not None:
-            self._pool.shutdown(wait=False)
-            self._pool = None
-        if self._loop is not None and not self._loop.is_closed():
-            self._loop.close()
-            self._loop = None
+        Device.close() runs on the scheduler's loop, so only if that loop
+        exists (it ran a tick or run_forever()); each close is bounded by
+        DEVICE_CLOSE_TIMEOUT. Tasks still pending on the loop afterwards
+        are cancelled and awaited, as asyncio.run() does, so they end
+        rather than being destroyed with the loop. In-flight blocking
+        fetches are not waited on (a thread can't be force-cancelled); they
+        finish and are discarded."""
+        loop = self._loop
+        try:
+            if loop is not None and not loop.is_closed() and not loop.is_running():
+                loop.run_until_complete(self._close_devices())
+                self._cancel_pending(loop)
+        finally:
+            if self._pool is not None:
+                self._pool.shutdown(wait=False)
+                self._pool = None
+            if self._loop is not None and not self._loop.is_closed():
+                self._loop.close()
+                self._loop = None
+
+    async def _close_devices(self) -> None:
+        """Await every device's close(), concurrently, each isolated."""
+        if self._devices:
+            await asyncio.gather(*(self._close_one(qid, device)
+                                   for qid, device in self._devices.items()))
+
+    async def _close_one(self, qid: str, device: Device) -> None:
+        try:
+            await asyncio.wait_for(device.close(), timeout=DEVICE_CLOSE_TIMEOUT)
+        except TimeoutError:
+            logger.warning("closing device %s timed out after %gs", qid, DEVICE_CLOSE_TIMEOUT)
+        except Exception:
+            logger.exception("closing device %s failed", qid)
+
+    @staticmethod
+    def _cancel_pending(loop: asyncio.AbstractEventLoop) -> None:
+        """Cancel and await the loop's leftover tasks, then its async generators."""
+        pending = asyncio.all_tasks(loop)
+        for task in pending:
+            task.cancel()
+        if pending:
+            loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+        loop.run_until_complete(loop.shutdown_asyncgens())
 
     # ---------- tick ----------
 

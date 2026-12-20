@@ -1,0 +1,487 @@
+{
+  "_comment": "Recorded 2026-12-20 from a Vitocal 200-A (Vitotronic 200 WO1C) behind a Vitoconnect OPTO2 with `python -m phc.devices.viessmann_eebus.discover features --dump`; the device serial in `device` is blanked.",
+  "device": "d:_i:21381_Heatbox2-XXXXXX",
+  "device_type": "Generic",
+  "entities": [
+    {
+      "entity": [
+        1
+      ],
+      "type": "HeatPumpAppliance",
+      "features": [
+        {
+          "type": "ElectricalConnection",
+          "id": 7,
+          "functions": {
+            "electricalConnectionDescriptionListData": "r",
+            "electricalConnectionParameterDescriptionListData": "r"
+          },
+          "data": {
+            "electricalConnectionDescriptionListData": {
+              "electricalConnectionDescriptionData": [
+                {
+                  "electricalConnectionId": 0,
+                  "powerSupplyType": "ac",
+                  "positiveEnergyDirection": "consume"
+                }
+              ]
+            },
+            "electricalConnectionParameterDescriptionListData": {
+              "electricalConnectionParameterDescriptionData": [
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 9,
+                  "measurementId": 9,
+                  "voltageType": "ac",
+                  "acMeasurementType": "real"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 6,
+                  "measurementId": 6,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "a",
+                  "acMeasuredInReferenceTo": "neutral",
+                  "acMeasurementType": "real",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 7,
+                  "measurementId": 7,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "b",
+                  "acMeasuredInReferenceTo": "neutral",
+                  "acMeasurementType": "real",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 8,
+                  "measurementId": 8,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "c",
+                  "acMeasuredInReferenceTo": "neutral",
+                  "acMeasurementType": "real",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 3,
+                  "measurementId": 3,
+                  "voltageType": "ac",
+                  "acMeasurementType": "real"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 4,
+                  "measurementId": 4,
+                  "voltageType": "ac",
+                  "acMeasurementType": "real"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 0,
+                  "measurementId": 0,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "a",
+                  "acMeasurementType": "real",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 1,
+                  "measurementId": 1,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "b",
+                  "acMeasurementType": "real",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 2,
+                  "measurementId": 2,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "c",
+                  "acMeasurementType": "real",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 11,
+                  "measurementId": 11,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "a",
+                  "acMeasuredInReferenceTo": "neutral",
+                  "acMeasurementType": "apparent",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 13,
+                  "measurementId": 13,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "b",
+                  "acMeasuredInReferenceTo": "neutral",
+                  "acMeasurementType": "apparent",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 15,
+                  "measurementId": 15,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "c",
+                  "acMeasuredInReferenceTo": "neutral",
+                  "acMeasurementType": "apparent",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 10,
+                  "measurementId": 10,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "a",
+                  "acMeasuredInReferenceTo": "b",
+                  "acMeasurementType": "apparent",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 12,
+                  "measurementId": 12,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "b",
+                  "acMeasuredInReferenceTo": "c",
+                  "acMeasurementType": "apparent",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 14,
+                  "measurementId": 14,
+                  "voltageType": "ac",
+                  "acMeasuredPhases": "c",
+                  "acMeasuredInReferenceTo": "a",
+                  "acMeasurementType": "apparent",
+                  "acMeasurementVariant": "rms"
+                },
+                {
+                  "electricalConnectionId": 0,
+                  "parameterId": 5,
+                  "measurementId": 5,
+                  "voltageType": "ac"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "HVAC",
+          "id": 9,
+          "functions": {
+            "hvacOverrunDescriptionListData": "r",
+            "hvacOverrunListData": "rw",
+            "hvacSystemFunctionDescriptionListData": "r"
+          },
+          "data": {
+            "hvacOverrunDescriptionListData": {
+              "hvacOverrunDescriptionData": [
+                {
+                  "overrunId": 0,
+                  "overrunType": "sgReadyCondition1",
+                  "affectedSystemFunctionId": [
+                    0
+                  ]
+                },
+                {
+                  "overrunId": 1,
+                  "overrunType": "sgReadyCondition3",
+                  "affectedSystemFunctionId": [
+                    0
+                  ]
+                },
+                {
+                  "overrunId": 2,
+                  "overrunType": "sgReadyCondition4",
+                  "affectedSystemFunctionId": [
+                    0
+                  ]
+                }
+              ]
+            },
+            "hvacOverrunListData": {
+              "hvacOverrunData": [
+                {
+                  "overrunId": 0,
+                  "overrunStatus": "inactive"
+                },
+                {
+                  "overrunId": 1,
+                  "overrunStatus": "inactive"
+                },
+                {
+                  "overrunId": 2,
+                  "overrunStatus": "inactive"
+                }
+              ]
+            },
+            "hvacSystemFunctionDescriptionListData": {
+              "hvacSystemFunctionDescriptionData": [
+                {
+                  "systemFunctionId": 0,
+                  "systemFunctionType": "heating"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "Measurement",
+          "id": 11,
+          "functions": {
+            "measurementConstraintsListData": "r",
+            "measurementDescriptionListData": "r",
+            "measurementListData": "r"
+          },
+          "data": {
+            "measurementConstraintsListData": {
+              "measurementConstraintsData": [
+                {
+                  "measurementId": 9
+                },
+                {
+                  "measurementId": 6
+                },
+                {
+                  "measurementId": 7
+                },
+                {
+                  "measurementId": 8
+                },
+                {
+                  "measurementId": 3
+                },
+                {
+                  "measurementId": 4
+                },
+                {
+                  "measurementId": 0
+                },
+                {
+                  "measurementId": 1
+                },
+                {
+                  "measurementId": 2
+                },
+                {
+                  "measurementId": 11
+                },
+                {
+                  "measurementId": 13
+                },
+                {
+                  "measurementId": 15
+                },
+                {
+                  "measurementId": 10
+                },
+                {
+                  "measurementId": 12
+                },
+                {
+                  "measurementId": 14
+                },
+                {
+                  "measurementId": 5
+                }
+              ]
+            },
+            "measurementDescriptionListData": {
+              "measurementDescriptionData": [
+                {
+                  "measurementId": 9,
+                  "measurementType": "power",
+                  "commodityType": "electricity",
+                  "unit": "W",
+                  "scopeType": "acPowerTotal"
+                },
+                {
+                  "measurementId": 6,
+                  "measurementType": "power",
+                  "commodityType": "electricity",
+                  "unit": "W",
+                  "scopeType": "acPower"
+                },
+                {
+                  "measurementId": 7,
+                  "measurementType": "power",
+                  "commodityType": "electricity",
+                  "unit": "W",
+                  "scopeType": "acPower"
+                },
+                {
+                  "measurementId": 8,
+                  "measurementType": "power",
+                  "commodityType": "electricity",
+                  "unit": "W",
+                  "scopeType": "acPower"
+                },
+                {
+                  "measurementId": 3,
+                  "measurementType": "energy",
+                  "commodityType": "electricity",
+                  "unit": "Wh",
+                  "scopeType": "acEnergyConsumed"
+                },
+                {
+                  "measurementId": 4,
+                  "measurementType": "energy",
+                  "commodityType": "electricity",
+                  "unit": "Wh",
+                  "scopeType": "acEnergyProduced"
+                },
+                {
+                  "measurementId": 0,
+                  "measurementType": "current",
+                  "commodityType": "electricity",
+                  "unit": "A",
+                  "scopeType": "acCurrent"
+                },
+                {
+                  "measurementId": 1,
+                  "measurementType": "current",
+                  "commodityType": "electricity",
+                  "unit": "A",
+                  "scopeType": "acCurrent"
+                },
+                {
+                  "measurementId": 2,
+                  "measurementType": "current",
+                  "commodityType": "electricity",
+                  "unit": "A",
+                  "scopeType": "acCurrent"
+                },
+                {
+                  "measurementId": 11,
+                  "measurementType": "voltage",
+                  "commodityType": "electricity",
+                  "unit": "V",
+                  "scopeType": "acVoltage"
+                },
+                {
+                  "measurementId": 13,
+                  "measurementType": "voltage",
+                  "commodityType": "electricity",
+                  "unit": "V",
+                  "scopeType": "acVoltage"
+                },
+                {
+                  "measurementId": 15,
+                  "measurementType": "voltage",
+                  "commodityType": "electricity",
+                  "unit": "V",
+                  "scopeType": "acVoltage"
+                },
+                {
+                  "measurementId": 10,
+                  "measurementType": "voltage",
+                  "commodityType": "electricity",
+                  "unit": "V",
+                  "scopeType": "acVoltage"
+                },
+                {
+                  "measurementId": 12,
+                  "measurementType": "voltage",
+                  "commodityType": "electricity",
+                  "unit": "V",
+                  "scopeType": "acVoltage"
+                },
+                {
+                  "measurementId": 14,
+                  "measurementType": "voltage",
+                  "commodityType": "electricity",
+                  "unit": "V",
+                  "scopeType": "acVoltage"
+                },
+                {
+                  "measurementId": 5,
+                  "measurementType": "frequency",
+                  "commodityType": "electricity",
+                  "unit": "Hz",
+                  "scopeType": "acFrequency"
+                }
+              ]
+            },
+            "measurementListData": {
+              "measurementData": [
+                {
+                  "measurementId": 9,
+                  "valueType": "value",
+                  "value": {
+                    "number": 1321,
+                    "scale": 0
+                  },
+                  "valueSource": "measuredValue",
+                  "valueState": "normal"
+                },
+                {
+                  "measurementId": 6
+                },
+                {
+                  "measurementId": 7
+                },
+                {
+                  "measurementId": 8
+                },
+                {
+                  "measurementId": 3,
+                  "valueType": "value",
+                  "value": {
+                    "number": 270500,
+                    "scale": 0
+                  },
+                  "valueSource": "measuredValue",
+                  "valueState": "normal"
+                },
+                {
+                  "measurementId": 4
+                },
+                {
+                  "measurementId": 0
+                },
+                {
+                  "measurementId": 1
+                },
+                {
+                  "measurementId": 2
+                },
+                {
+                  "measurementId": 11
+                },
+                {
+                  "measurementId": 13
+                },
+                {
+                  "measurementId": 15
+                },
+                {
+                  "measurementId": 10
+                },
+                {
+                  "measurementId": 12
+                },
+                {
+                  "measurementId": 14
+                },
+                {
+                  "measurementId": 5
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

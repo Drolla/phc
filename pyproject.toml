@@ -10,6 +10,9 @@ dependencies = [
     "astral>=3.2",
     "Jinja2>=3.1",
     "psutil>=5.9",
+    # Pinned exactly: pre-alpha with an API that still changes between
+    # releases. viessmann_eebus/eebus_link.py is the only file using it.
+    "pyeebus==0.4.0",
     # 3.10 renamed the unit-id keyword to `device_id`, which solaredge_modbus uses.
     "pymodbus>=3.10",
     "wmi>=1.5; platform_system=='Windows'",

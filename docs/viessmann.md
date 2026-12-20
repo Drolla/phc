@@ -6,6 +6,11 @@ control — through Viessmann's ViCare cloud API. There is nothing to install
 on the heating system: the gateway (a Vitoconnect) already reports to
 Viessmann's cloud, and PHC reads the same data the ViCare phone app does.
 
+For a Vitocal heat pump's power, energy and Smart Grid status, the module
+[`viessmann_eebus`](viessmann-eebus.md) reads the Vitoconnect locally over
+EEBUS instead: no account, no API quota. The two modules can run side by
+side.
+
 ```yaml
 modules:
   viessmann:
