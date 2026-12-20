@@ -36,7 +36,7 @@ class _LoginError(Exception):
 
 
 def find_device(config: str, device_id: str | None) -> solaredge.SolarEdgeDevice:
-    """Return the config's SolarEdge device, or the named one of several."""
+    """Return the config's SolarEdge device, or the named one when sites differ."""
     from phc.core.config import ConfigError, load_system
 
     try:
@@ -50,9 +50,11 @@ def find_device(config: str, device_id: str | None) -> solaredge.SolarEdgeDevice
             raise _LoginError(f"no SolarEdge device {device_id!r} in {config} "
                               f"(found: {', '.join(devices) or 'none'})")
         return devices[device_id]
-    if len(devices) != 1:
+    # Devices of one site share their authorization, so any of them will do.
+    if len({(dev._site_id, dev._token_file) for dev in devices.values()}) != 1:
         raise _LoginError(f"{config} has {len(devices)} SolarEdge devices "
-                          f"({', '.join(devices) or 'none'}); pick one with --device")
+                          f"({', '.join(devices) or 'none'}), not exactly one site; "
+                          f"pick one with --device")
     return next(iter(devices.values()))
 
 
