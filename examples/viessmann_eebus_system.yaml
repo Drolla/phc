@@ -24,6 +24,26 @@ devices:
     name: Heat Pump
     ski: !placeholder <Vitoconnect SKI, from discover>
 
+# The heat pump's values in a browser, at http://<this machine>:8080/.
+extensions:
+  web_ui:
+    heatpump:
+      # host: 0.0.0.0   -- already the default (all interfaces)
+      port: 8080
+      refresh_interval: 2s
+      pages:
+        - id: heating
+          title: Heating
+          sections:
+            - id: electrical
+              title: Electrical (EEBUS)
+              collapsed: false
+              selectors: ["heatpump/power", "heatpump/energy"]
+            - id: sg_ready
+              title: SG Ready
+              collapsed: false
+              selectors: ["heatpump/sg_ready_*"]
+
 # Power changes on nearly every update, so the power task fires at most
 # once a minute (see docs/configuration.md#min_interval--retrigger-cooldown).
 tasks:
