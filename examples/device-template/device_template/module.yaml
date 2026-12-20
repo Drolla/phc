@@ -81,12 +81,20 @@ endpoint_parameters:
 # gives it a toggle instead of a dropdown while still showing the
 # mapping's wording. Reserve `values` on an int for something with three
 # or more states.
+#
+# `min`/`max` are the valid range of a numeric endpoint: a reading outside
+# it is dropped (the endpoint shows N/A) and a write outside it is
+# rejected. Pick bounds no real value can leave, such as -40..60 for an
+# air temperature, so only a faulty reading is caught; a config can narrow
+# them per device.
 endpoints:
   - key: temperature
     readable: true
     writable: false
     type: float
     unit: "°C"
+    min: -40
+    max: 60
     name: Temperature
     description: Air temperature measured by this unit
     channel: temp
@@ -95,6 +103,8 @@ endpoints:
     writable: false
     type: float
     unit: "%"
+    min: 0
+    max: 100
     name: Humidity
     description: Relative humidity measured by this unit
     channel: hum
