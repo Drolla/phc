@@ -38,6 +38,8 @@ endpoints:
     writable: false
     type: float
     unit: "°C"
+    min: -30
+    max: 50
     name: Temperature
     description: Air temperature
     column: tre200s0
@@ -46,6 +48,8 @@ endpoints:
     writable: false
     type: float
     unit: mm
+    min: 0
+    max: 500
     name: Precipitation (10 min)
     description: 10-minute precipitation
     column: rre150z0
@@ -54,6 +58,8 @@ endpoints:
     writable: false
     type: float
     unit: "°"
+    min: 0
+    max: 360
     name: Wind Direction
     description: Wind direction
     column: dkl010z0
@@ -62,6 +68,8 @@ endpoints:
     writable: false
     type: float
     unit: m/s
+    min: 0
+    max: 100
     name: Wind Speed
     description: Wind speed
     column: fu3010z0
@@ -70,6 +78,8 @@ endpoints:
     writable: false
     type: float
     unit: hPa
+    min: 300
+    max: 1100
     name: QNH Pressure
     description: QNH pressure
     column: pp0qnhs0
@@ -78,6 +88,8 @@ endpoints:
     writable: false
     type: float
     unit: "%"
+    min: 0
+    max: 100
     name: Humidity
     description: Relative humidity
     column: ure200s0

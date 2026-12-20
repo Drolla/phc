@@ -65,15 +65,21 @@ through unchanged. An endpoint definition may opt into:
   numeric value as text.
 - `values` — a raw value → text label mapping, e.g.
   `{ false: "off", true: "on" }`.
-- `min`/`max` — a numeric range. Used by
-  [`phc/extensions/web_ui/`](../phc/extensions/web_ui/) to decide whether a
-  writable numeric endpoint gets a bounded slider, and — only if
-  `on_invalid` asks for it — to check values on the way out.
-- `on_invalid` — what to do with a write outside `min`/`max`: `pass`
-  (the default: write it anyway, which is how `min`/`max` have always
-  behaved), `reject` (raise, so the value never reaches the hardware and
-  the mistake is visible rather than silently clipped), or `clamp` (write
-  the nearest in-range value). Checked before `write_transform`, since
+- `min`/`max` — the valid range of a numeric endpoint (either bound may
+  be left out). A reading outside it is ignored and the endpoint becomes
+  `None` (N/A, like a failed read), with one warning in the log per
+  streak; a write outside it follows `on_invalid`. The range is applied
+  after `read_transform`, and
+  [`phc/extensions/web_ui/`](../phc/extensions/web_ui/) also uses it to
+  give a writable numeric endpoint a bounded slider. The same range
+  covers readings and writes, so it must not be narrower than what the
+  device can legitimately report. `bool` and `str` endpoints are never
+  checked.
+- `on_invalid` — what to do with a write outside `min`/`max`: `reject`
+  (the default: raise, so the value never reaches the hardware and the
+  mistake is visible rather than silently clipped), `clamp` (write the
+  nearest in-range value), or `pass` (write it anyway, as before this
+  check was the default). Checked before `write_transform`, since
   `min`/`max` describe the logical value you write, not the raw one the
   hardware receives. Non-numeric values and `None` are never checked.
 - `format` — a Python format-spec string (e.g. `".2f"`) applied by

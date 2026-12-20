@@ -53,6 +53,8 @@ endpoints:
     writable: false
     type: float
     unit: "°C"
+    min: 0
+    max: 40
     name: Temperature
     description: Air temperature
     field: temperature
@@ -61,6 +63,8 @@ endpoints:
     writable: false
     type: float
     unit: "%"
+    min: 0
+    max: 100
     name: Humidity
     description: Relative humidity
     field: humidity
@@ -69,6 +73,8 @@ endpoints:
     writable: false
     type: float
     unit: hPa
+    min: 300
+    max: 1100
     name: Pressure
     description: Barometric pressure
     field: pressure
@@ -77,6 +83,8 @@ endpoints:
     writable: false
     type: int
     unit: "Bq/m3"
+    min: 0
+    max: 10000
     name: Radon (24h avg)
     description: Radon avg, short-term (24h)
     field: radon_st
@@ -85,6 +93,8 @@ endpoints:
     writable: false
     type: int
     unit: "Bq/m3"
+    min: 0
+    max: 10000
     name: Radon (1y avg)
     description: Radon avg, long-term (1 year)
     field: radon_lt
@@ -93,6 +103,8 @@ endpoints:
     writable: false
     type: float
     unit: ppm
+    min: 0
+    max: 10000
     name: CO2
     description: CO2 concentration
     field: co2
@@ -101,6 +113,8 @@ endpoints:
     writable: false
     type: float
     unit: ppb
+    min: 0
+    max: 60000
     name: TVOC
     description: Total volatile organic compounds (TVOC)
     field: voc
@@ -109,6 +123,8 @@ endpoints:
     writable: false
     type: int
     unit: "%"
+    min: 0
+    max: 100
     name: Battery
     description: Battery level
     field: battery

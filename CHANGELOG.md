@@ -8,9 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### 2026-12-20
 
+**New features**
+
+- Endpoint `min`/`max` now also validate readings: a value outside the range is ignored and the endpoint shows N/A, with one log warning per streak. See [`docs/concepts.md`](docs/concepts.md).
+
 **Improvements**
 
 - `examples/full_house_system.yaml`: the history graphs now show radon and outside temperature/humidity separately.
+- The `zway`, `matter`, `meteoswiss`, `open_meteo`, `waveplus_bridge` and `viessmann` sensor endpoints, and the device template, ship default `min`/`max` ranges.
+
+**Breaking changes**
+
+- `on_invalid` now defaults to `reject`: a write outside `min`/`max` raises instead of being sent. Set `on_invalid: pass` for the old behaviour.
 
 ### 2026-12-15
 

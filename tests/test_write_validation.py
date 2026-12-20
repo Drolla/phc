@@ -1,10 +1,8 @@
-"""Opt-in range enforcement on writes (`on_invalid:`).
+"""Range enforcement on writes (`on_invalid:`, default "reject").
 
-`min`/`max` were always stored but never enforced -- fine as the UI hint
-they were introduced for, less fine when a task computes a setpoint and
-sends 95 to a valve that accepts 0-100 but a thermostat that accepts 5-30.
-Enforcement is opt-in so every config that declared min/max as a hint
-keeps its exact behaviour.
+A task computing a setpoint could otherwise send 95 to a valve that
+accepts 0-100 but a thermostat that accepts 5-30. `pass` restores the old
+unchecked behaviour.
 """
 
 import pytest
@@ -20,9 +18,13 @@ def _endpoint(mode, **kwargs):
 
 # ---------- the three modes ----------
 
-def test_pass_is_the_default_and_changes_nothing():
-    """The historical behaviour: min/max are a hint, writes go through."""
-    assert Endpoint("b", min=0, max=100).on_invalid == "pass"
+def test_reject_is_the_default():
+    assert Endpoint("b", min=0, max=100).on_invalid == "reject"
+    with pytest.raises(ValueError):
+        Endpoint("b", writable=True, min=0, max=100).to_raw(150)
+
+
+def test_pass_writes_unchecked():
     assert _endpoint("pass").to_raw(150) == 150
     assert _endpoint("pass").to_raw(-20) == -20
 
@@ -97,11 +99,8 @@ def test_an_unknown_mode_is_rejected_at_construction():
         Endpoint("b", min=0, max=1, on_invalid="explode")
 
 
-def test_enforcement_without_any_bound_is_rejected():
-    """`on_invalid: reject` with nothing to check against is a config
-    mistake that would otherwise silently do nothing."""
-    with pytest.raises(ValueError, match="needs a min and/or max"):
-        Endpoint("b", writable=True, on_invalid="reject")
+def test_an_endpoint_without_a_range_writes_anything():
+    assert Endpoint("b", writable=True).to_raw(10_000) == 10_000
 
 
 def test_on_invalid_is_settable_from_yaml(tmp_path):

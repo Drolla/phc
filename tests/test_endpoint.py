@@ -627,3 +627,103 @@ def test_history_and_sticky_track_independently():
     ep.record_history()
     assert ep.get_sticky_value("logger") == 7.0
     assert ep.get_history() == [3.0, 7.0]
+
+
+# ---------- min/max as the valid range of readings ----------
+
+def _ranged(**kwargs):
+    return Endpoint("temp", value_type="float", min=-10, max=50, **kwargs)
+
+
+def test_set_raw_drops_a_reading_outside_the_range():
+    ep = _ranged()
+    for raw in (85.0, -40.0):
+        ep.set_raw(raw)
+        ep.update_state()
+        assert ep.get() is None
+        assert ep.rejected_reading == raw
+
+
+def test_set_raw_keeps_in_range_readings_and_clears_the_streak():
+    ep = _ranged()
+    ep.set_raw(85.0)
+    ep.set_raw(20.0)
+    ep.update_state()
+    assert ep.get() == 20.0
+    assert ep.rejected_reading is None
+    ep.set_raw(-10)
+    ep.set_raw(50)
+    ep.update_state()
+    assert ep.get() == 50
+
+
+def test_a_dropped_reading_does_not_count_as_a_fresh_read():
+    ep = _ranged()
+    ep.set_raw(85.0)
+    assert ep.get_last_read_time() is None
+    ep.set_raw(20.0)
+    assert ep.get_last_read_time() is not None
+
+
+def test_a_failed_fetch_keeps_the_rejection_streak():
+    ep = _ranged()
+    ep.set_raw(85.0)
+    ep.set_raw(None)
+    assert ep.rejected_reading == 85.0
+
+
+def test_read_transform_runs_before_the_range_check():
+    ep = Endpoint("temp", value_type="float", min=0, max=40, read_transform="value + 10")
+    ep.set_raw(35.0)
+    ep.update_state()
+    assert ep.get() is None
+    ep.set_raw(25.0)
+    ep.update_state()
+    assert ep.get() == 35.0
+
+
+def test_a_one_sided_range_only_checks_that_side_on_reads():
+    ep = Endpoint("level", value_type="int", min=0)
+    ep.set_raw(10_000)
+    ep.update_state()
+    assert ep.get() == 10_000
+    ep.set_raw(-1)
+    ep.update_state()
+    assert ep.get() is None
+
+
+def test_bool_and_text_readings_are_not_range_checked():
+    flag = Endpoint("on", value_type="bool", min=10, max=20)
+    flag.set_raw(1)
+    flag.update_state()
+    assert flag.get() is True
+    text = Endpoint("mode", value_type="str", min=0, max=1)
+    text.set_raw("auto")
+    text.update_state()
+    assert text.get() == "auto"
+
+
+def test_fetch_logs_once_per_out_of_range_streak(caplog):
+    import asyncio
+    import logging
+
+    from phc.devices.virtual.device import VirtualDevice
+
+    device = VirtualDevice("probe", endpoints=[_ranged()])
+    # Attached directly: propagation depends on earlier tests' load_system().
+    logger = logging.getLogger("phc.health")
+    previous = logger.propagate, logger.level
+    logger.addHandler(caplog.handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    try:
+        for value in (85.0, 90.0, 20.0):
+            device.transmit({"temp": value})
+            asyncio.run(device.fetch())
+    finally:
+        logger.removeHandler(caplog.handler)
+        logger.propagate, logger.level = previous
+    messages = [r.getMessage() for r in caplog.records]
+    assert len(messages) == 2
+    assert "reading 85.0 outside valid range -10..50, ignored" in messages[0]
+    assert "back in valid range" in messages[1]

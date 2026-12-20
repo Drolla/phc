@@ -122,6 +122,8 @@ endpoint_profiles:
   outside_temperature:
     type: float
     unit: "°C"
+    min: -30
+    max: 50
     name: Outside Temperature
     description: Outdoor air temperature measured by the heating system
     feature: heating.sensors.temperature.outside
@@ -130,6 +132,8 @@ endpoint_profiles:
   dhw_temperature:
     type: float
     unit: "°C"
+    min: 0
+    max: 100
     name: Hot Water Temperature
     description: Current hot water temperature in the cylinder
     feature: heating.dhw.sensors.temperature.dhwCylinder
@@ -152,6 +156,8 @@ endpoint_profiles:
   supply_temperature:
     type: float
     unit: "°C"
+    min: 0
+    max: 100
     name: Supply Temperature
     description: Water temperature leaving the heating system
     feature: heating.secondaryCircuit.sensors.temperature.supply
@@ -160,6 +166,8 @@ endpoint_profiles:
   return_temperature:
     type: float
     unit: "°C"
+    min: 0
+    max: 100
     name: Return Temperature
     description: Water temperature returning to the heating system
     feature: heating.sensors.temperature.return
@@ -208,6 +216,8 @@ endpoint_profiles:
   wifi_strength:
     type: int
     unit: dBm
+    min: -120
+    max: 0
     name: WiFi Strength
     description: WiFi signal strength at the heating system's gateway
     feature: tcu.wifi
