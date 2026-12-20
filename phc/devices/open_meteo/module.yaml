@@ -35,6 +35,8 @@ endpoints:
     writable: false
     type: float
     unit: "°C"
+    min: -30
+    max: 50
     name: Temperature
     description: Air temperature
     field: temperature_2m
@@ -43,6 +45,8 @@ endpoints:
     writable: false
     type: float
     unit: "%"
+    min: 0
+    max: 100
     name: Humidity
     description: Relative humidity
     field: relative_humidity_2m
@@ -51,6 +55,8 @@ endpoints:
     writable: false
     type: float
     unit: mm
+    min: 0
+    max: 500
     name: Precipitation
     description: Precipitation over the current hour
     field: precipitation
@@ -59,6 +65,8 @@ endpoints:
     writable: false
     type: float
     unit: hPa
+    min: 300
+    max: 1100
     name: Pressure
     description: Mean sea-level pressure
     field: pressure_msl
@@ -67,6 +75,8 @@ endpoints:
     writable: false
     type: float
     unit: m/s
+    min: 0
+    max: 100
     name: Wind Speed
     description: Wind speed
     field: wind_speed_10m
@@ -75,6 +85,8 @@ endpoints:
     writable: false
     type: float
     unit: "°"
+    min: 0
+    max: 360
     name: Wind Direction
     description: Wind direction
     field: wind_direction_10m

@@ -148,20 +148,30 @@ endpoint_profiles:
   temperature:
     type: float
     unit: "°C"
+    min: -40
+    max: 60
     name: Temperature
   humidity:
     type: float
     unit: "%"
+    min: 0
+    max: 100
     name: Humidity
   luminosity:
     type: float
     unit: "%"
+    min: 0
+    max: 100
     name: Luminosity
   pressure:
     type: float
     unit: kPa
+    min: 30
+    max: 110
     name: Pressure
   battery:
     type: int
     unit: "%"
+    min: 0
+    max: 100
     name: Battery

@@ -173,12 +173,16 @@ endpoint_profiles:
     scale: 0.01
     type: float
     unit: "°C"
+    min: -40
+    max: 60
     name: Temperature
   humidity:
     attribute: "1029/0"
     scale: 0.01
     type: float
     unit: "%"
+    min: 0
+    max: 100
     name: Humidity
   motion:
     attribute: "1030/0"
@@ -196,6 +200,8 @@ endpoint_profiles:
     scale: 0.5
     type: int
     unit: "%"
+    min: 0
+    max: 100
     name: Battery
   # Air-quality sensors: Matter measurement clusters, as exposed by the
   # Airthings bridge (https://github.com/Drolla/Airthings-Bridge).
@@ -210,22 +216,30 @@ endpoint_profiles:
     attribute: "1027/0"
     type: int
     unit: hPa
+    min: 300
+    max: 1100
     name: Pressure
     description: "Matter pressure unit is 0.1 kPa, which is 1 hPa"
   co2:
     attribute: "1037/0"
     type: float
     unit: ppm
+    min: 0
+    max: 10000
     name: CO2
   voc:
     attribute: "1070/0"
     scale: 1000
     type: int
     unit: ppb
+    min: 0
+    max: 60000
     name: TVOC
     description: "Read in ppm (as the Airthings bridge sends it), shown in ppb"
   radon:
     attribute: "1071/0"
     type: int
     unit: "Bq/m3"
+    min: 0
+    max: 10000
     name: Radon
