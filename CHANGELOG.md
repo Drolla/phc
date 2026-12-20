@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### 2026-12-20
+
+**Improvements**
+
+- `solaredge` stays within API v2's 2,000 free credits a month: its endpoints come in four `device_profile`s (`live`, `site_power`, `today`, `totals`), each polled on its own `update:`. See [`docs/solaredge.md`](docs/solaredge.md).
+- `solaredge.authorize` no longer needs `--device` when the config's SolarEdge devices share one site.
+
+**Breaking changes**
+
+- A `solaredge` device needs a `device_profile:`; without one it has no endpoints. `current_power` is now in `site_power`, the `live` profile has `production`.
+
 ### 2026-12-13
 
 **Bug fixes**

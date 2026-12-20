@@ -18,6 +18,7 @@ import pytest
 
 import phc.devices.solaredge.auth as auth_module
 import phc.devices.solaredge.device as solaredge_module
+from phc.core.config import load_system
 from phc.core.endpoint import Endpoint
 from phc.core.scheduler import Scheduler
 from phc.devices.solaredge.device import SolarEdgeDevice
@@ -314,3 +315,26 @@ def test_rate_limit_pauses_calls_for_retry_after(api, token_file):
     _tick(dev, times=(0.0, 0.1))
     assert api.hits[PATHS["power"]] == 1
     assert "API rate limit exceeded" in dev.health.last_error
+
+
+def test_profiles_give_each_device_its_own_calls_and_interval(tmp_path):
+    config = tmp_path / "system.yaml"
+    config.write_text(f"""
+heartbeat: 1s
+modules:
+  solaredge:
+    site_id: "123"
+    client_id: cid
+    client_secret: secret
+    token_file: {(tmp_path / "token.json").as_posix()}
+devices:
+  - {{ id: live, module: solaredge, device_profile: live, update: 30m }}
+  - {{ id: today, module: solaredge, device_profile: today, update: 6h }}
+  - {{ id: totals, module: solaredge, device_profile: totals }}
+""")
+    devices = load_system(config).devices
+    assert {qid: (dev._sources, dev.update_interval) for qid, dev in devices.items()} == {
+        "live": (["meters"], 1800.0),
+        "today": (["energy_today"], 21600.0),
+        "totals": (["energy", "lifetime_energy"], 86400.0),  # the module's default update
+    }
