@@ -34,8 +34,9 @@ _DEFAULT_DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 AGGREGATIONS = ("min", "max")
 
 # What to do with a write whose value falls outside a declared min/max.
-# "pass" is the default: min/max are a display hint (e.g. a slider's
-# bounds) unless a config opts into enforcement.
+# "reject" is the default; "pass" writes it unchecked, "clamp" writes the
+# nearest in-range value. Readings outside min/max are always dropped (see
+# set_raw()).
 ON_INVALID_MODES = ("pass", "reject", "clamp")
 
 
@@ -65,7 +66,7 @@ class Endpoint:
                  min: float | int | None = None, max: float | int | None = None,
                  format: str | None = None, read_transform: str | None = None,
                  write_transform: str | None = None, history: int = 0,
-                 history_interval: float | None = None, on_invalid: str = "pass"):
+                 history_interval: float | None = None, on_invalid: str = "reject"):
         if value_type is not None and value_type not in VALUE_TYPES:
             raise ValueError(f"endpoint {key!r}: invalid type {value_type!r}, "
                               f"expected one of {VALUE_TYPES}")
@@ -82,10 +83,6 @@ class Endpoint:
         if on_invalid not in ON_INVALID_MODES:
             raise ValueError(f"endpoint {key!r}: invalid on_invalid {on_invalid!r}, "
                               f"expected one of {ON_INVALID_MODES}")
-        if on_invalid != "pass" and min is None and max is None:
-            raise ValueError(
-                f"endpoint {key!r}: on_invalid {on_invalid!r} needs a min and/or max to "
-                f"check against")
         self._read_transform = self._compile_transform(key, "read_transform", read_transform)
         self._write_transform = self._compile_transform(key, "write_transform", write_transform)
         self.key = key
@@ -104,6 +101,9 @@ class Endpoint:
         self.min = min
         self.max = max
         self.on_invalid = on_invalid
+        # The out-of-range reading that set_raw() last dropped, until an
+        # in-range one arrives -- lets Device.fetch() log once per streak.
+        self.rejected_reading: float | int | None = None
         self.format = format if format is not None else (
             _DEFAULT_FLOAT_FORMAT if value_type == "float" else
             _DEFAULT_DATETIME_FORMAT if value_type == "datetime" else None)
@@ -154,6 +154,10 @@ class Endpoint:
         declared, to correct/invert it (e.g. a calibration offset).
         None (fetch failure) passes through untransformed.
 
+        A numeric reading outside `min`/`max` is dropped: it is staged
+        as None (N/A) and kept in `rejected_reading`. It does not stamp
+        `last_read_time`, so it counts as a failed read.
+
         A non-None reading also stamps `last_read_time`, which is what
         makes staleness measurable. Note this is deliberately NOT the same
         as update_time: update_time moves only when the value CHANGES, so
@@ -177,6 +181,10 @@ class Endpoint:
         its module produced, as before."""
         if self._read_transform is not None and raw_value is not None:
             raw_value = scripting.evaluate_expression(self._read_transform, {"value": raw_value})
+        if raw_value is not None and self._outside_range(raw_value):
+            self.rejected_reading, raw_value = raw_value, None
+        elif raw_value is not None:
+            self.rejected_reading = None
         if self.value_type == "bool" and raw_value is not None:
             raw_value = bool(raw_value)
         if raw_value is not None:
@@ -198,17 +206,28 @@ class Endpoint:
             return None
         return (time.monotonic() if mono is None else mono) - self._last_read_time
 
+    def _outside_range(self, value) -> bool:
+        """True if `value` is a number outside this endpoint's min/max.
+
+        A bool/str endpoint has no meaningful range, even when the raw
+        reading is a number (hardware reports a bool as 0/1)."""
+        if self.value_type in ("bool", "str") or isinstance(value, bool) \
+                or not isinstance(value, (int, float)):
+            return False
+        return ((self.min is not None and value < self.min)
+                or (self.max is not None and value > self.max))
+
     def check_write(self, value):
         """Apply this endpoint's `on_invalid` rule to a pending write.
 
-        Returns the value to actually write. Enforcement is opt-in: a
-        task computing a setpoint could otherwise send 95 to a valve
-        that accepts 0-100 but a thermostat that accepts 5-30.
+        Returns the value to actually write. A task computing a setpoint
+        could otherwise send 95 to a valve that accepts 0-100 but a
+        thermostat that accepts 5-30.
 
-        - "pass" (default): write it unchanged; min/max are a UI hint only.
-        - "reject": raise ValueError, so the write never reaches hardware
-          and the failure is visible rather than silently clipped.
+        - "reject" (default): raise ValueError, so the write never reaches
+          hardware and the failure is visible rather than silently clipped.
         - "clamp": write the nearest in-range value.
+        - "pass": write it unchanged.
 
         Non-numeric and None values pass through untouched: a range check
         is meaningless for them, and None is how a failed read is spelled."""

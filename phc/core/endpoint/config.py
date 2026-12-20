@@ -244,7 +244,7 @@ def _merge_endpoints(module: ModuleDescriptor, instance_endpoints: list, device_
             raise ConfigError(
                 f"device {device_id!r}: endpoint {spec['key']!r} has invalid aggregation "
                 f"{aggregation!r}, expected one of {AGGREGATIONS}")
-        on_invalid = spec.get("on_invalid", "pass")
+        on_invalid = spec.get("on_invalid", "reject")
         if on_invalid not in ON_INVALID_MODES:
             raise ConfigError(
                 f"device {device_id!r}: endpoint {spec['key']!r} has invalid on_invalid "

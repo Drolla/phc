@@ -1,10 +1,13 @@
 """Device: the base class every device module (phc/devices/<name>/device.py) subclasses."""
 
 import asyncio
+import logging
 from contextvars import ContextVar
 
 from phc.core.endpoint import Endpoint
 from phc.core.health import DeviceHealth
+
+health_logger = logging.getLogger("phc.health")
 
 # When a tick is active the Scheduler installs a write collector here so that
 # transmit()s issued via set() during the tick are batched and flushed
@@ -223,7 +226,21 @@ class Device:
         raw = await self.receive_async()
         for key, value in raw.items():
             if key in self.endpoints:
-                self.endpoints[key].set_raw(value)
+                self._set_raw_logged(self.endpoints[key], value)
+
+    def _set_raw_logged(self, ep: Endpoint, value) -> None:
+        """Stage a reading, logging when it enters or leaves `min`/`max`.
+
+        Logs once per out-of-range streak, not on every poll."""
+        previous = ep.rejected_reading
+        ep.set_raw(value)
+        if ep.rejected_reading is not None and previous is None:
+            health_logger.warning(
+                "%s/%s: reading %r outside valid range %s..%s, ignored",
+                self.qualified_id, ep.key, ep.rejected_reading, ep.min, ep.max)
+        elif ep.rejected_reading is None and previous is not None and value is not None:
+            health_logger.info("%s/%s: reading back in valid range",
+                               self.qualified_id, ep.key)
 
     def update_state(self):
         """Commit every endpoint's staged value (see Endpoint.update_state).
