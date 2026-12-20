@@ -1,0 +1,115 @@
+description: >
+  Electrical power, energy and Smart Grid (SG-ready) status of a Viessmann
+  Vitocal heat pump, read locally over EEBUS through its Vitoconnect
+  gateway -- no Viessmann account or internet access needed. One device per
+  Vitoconnect, named by its SKI; find it with the module's discover.py.
+
+  Pairing is needed once, on both sides. Setting `ski` makes PHC trust the
+  Vitoconnect. Then, while PHC is running, open the Vitoconnect's web
+  interface, start the discovery in its EEBUS configuration, and add the
+  discovered "Pylon Home Control" to its trusted devices. Until then, the
+  device reports that it is waiting to be accepted, with these steps and
+  PHC's own SKI. Pairing is kept across restarts of both sides.
+
+  Values are pushed by the Vitoconnect as they change, with a full re-read
+  every few minutes as a safety net. While the Vitoconnect is unreachable,
+  every endpoint reads None and PHC keeps reconnecting on its own. EEBUS
+  does not expose temperatures or the compressor state; use the viessmann
+  module (ViCare cloud) alongside this one for those. Read-only: the
+  SG-ready conditions are shown, not set.
+
+update: "10s"
+
+parameters:
+  - name: ski
+    override: required
+    description: >
+      SKI of the Vitoconnect: 40 hexadecimal characters, as listed by
+      discover.py or shown in the Vitoconnect's EEBUS settings.
+  - name: identity_dir
+    override: allowed
+    scope: module
+    default: "~/.phc/viessmann_eebus"
+    description: >
+      Directory holding PHC's own EEBUS certificate, private key and the
+      list of trusted devices. Created on first start. The Vitoconnect pairs
+      with this identity: keep the directory, or pairing has to be repeated.
+      Give an absolute path or one starting with ~.
+  - name: port
+    override: allowed
+    scope: module
+    default: 4712
+    description: >
+      TCP port PHC accepts EEBUS connections on. 4712 is the EEBUS default;
+      change it only if another EEBUS program on this host already uses it.
+  - name: resync_interval
+    override: allowed
+    scope: module
+    default: "5m"
+    description: >
+      How often to re-read every value in full, as a safety net behind the
+      values the Vitoconnect pushes.
+  - name: connect_grace
+    override: allowed
+    default: "60s"
+    description: >
+      How long after PHC starts a Vitoconnect that has not been found or
+      connected yet is not yet reported as a failure.
+
+endpoint_parameters:
+  - name: measurement
+    description: >
+      The EEBUS measurement this endpoint reads, by its scope, e.g.
+      acPowerTotal.
+  - name: overrun
+    description: >
+      The Smart Grid condition this endpoint reads, by its EEBUS overrun
+      type, e.g. sgReadyCondition1.
+  - name: scale
+    description: >
+      Factor applied to a measurement, e.g. 0.001 for Wh to kWh.
+
+endpoints:
+  - key: power
+    readable: true
+    writable: false
+    type: float
+    unit: W
+    format: ".0f"
+    name: Power
+    description: Electrical power the heat pump draws
+    measurement: acPowerTotal
+  - key: energy
+    readable: true
+    writable: false
+    type: float
+    unit: kWh
+    format: ".1f"
+    name: Energy
+    description: Electrical energy the heat pump has consumed in total
+    measurement: acEnergyConsumed
+    scale: 0.001
+  - key: sg_ready_condition_1
+    readable: true
+    writable: false
+    type: bool
+    values: { false: "inactive", true: "active" }
+    name: SG Ready 1 (Blocked)
+    description: Smart Grid condition 1 -- the utility blocks the heat pump
+    overrun: sgReadyCondition1
+  - key: sg_ready_condition_3
+    readable: true
+    writable: false
+    type: bool
+    values: { false: "inactive", true: "active" }
+    name: SG Ready 3 (Boost Recommended)
+    description: Smart Grid condition 3 -- surplus power, increased operation recommended
+    overrun: sgReadyCondition3
+  - key: sg_ready_condition_4
+    readable: true
+    writable: false
+    type: bool
+    values: { false: "inactive", true: "active" }
+    name: SG Ready 4 (Boost Forced)
+    description: Smart Grid condition 4 -- surplus power, increased operation commanded
+    overrun: sgReadyCondition4
