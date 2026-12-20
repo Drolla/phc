@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 **Improvements**
 
-- Examples: `full_house_system.yaml`'s history graphs show radon and outside temperature/humidity separately; `solaredge_site.yaml` logs the changed endpoint's value instead of the whole device.
+- Examples: `full_house_system.yaml`'s history graphs show radon and outside temperature/humidity separately; `solaredge_site.yaml`, `matter_airthings_system.yaml` and `full_house_system.yaml` log the changed endpoint's value instead of the whole device.
 - The `zway`, `matter`, `meteoswiss`, `open_meteo`, `waveplus_bridge` and `viessmann` sensor endpoints, and the device template, ship default `min`/`max` ranges.
 - `solaredge` stays within API v2's 2,000 free credits a month: its endpoints come in four `device_profile`s (`live`, `site_power`, `today`, `totals`), each polled on its own `update:`. See [`docs/solaredge.md`](docs/solaredge.md).
 - `solaredge.authorize` no longer needs `--device` when the config's SolarEdge devices share one site.
