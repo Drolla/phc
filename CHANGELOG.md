@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### 2026-12-20
+
+**Improvements**
+
+- `examples/full_house_system.yaml`: the history graphs now show radon and outside temperature/humidity separately.
+
 ### 2026-12-15
 
 **Bug fixes**

@@ -321,10 +321,20 @@ extensions:
                     - { older_than: 25h, factor: 3 }
                     - { older_than: 8D, factor: 8 }
                 - kind: graph
-                  id: environment_history
+                  id: radon_history
                   logdb_instance: "logdb.full_history"
-                  title: "Temperature & Radon"
-                  selectors: ["weather.*/temperature", "house.cellar_air/radon_st"]
+                  title: "Radon"
+                  selectors: ["house.cellar_air/radon_st"]
+                  window: 24h
+                  decimation:
+                    - { older_than: 25h, factor: 3 }
+                    - { older_than: 8D, factor: 8 }
+                - kind: graph
+                  id: outside_history
+                  logdb_instance: "logdb.full_history"
+                  title: "Outside Temperature & Humidity"
+                  unit: "°C"
+                  selectors: ["weather.*/temperature", "weather.*/humidity"]
                   window: 24h
                   decimation:
                     - { older_than: 25h, factor: 3 }
