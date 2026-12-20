@@ -175,6 +175,7 @@ Located in [`docs/`](docs/):
   - [`docs/zway.md`](docs/zway.md)
   - [`docs/matter.md`](docs/matter.md)
   - [`docs/viessmann.md`](docs/viessmann.md)
+  - [`docs/viessmann-eebus.md`](docs/viessmann-eebus.md)
   - [`docs/solaredge.md`](docs/solaredge.md)
   - [`docs/solaredge-modbus.md`](docs/solaredge-modbus.md)
   - [`docs/system-monitor.md`](docs/system-monitor.md)
@@ -194,6 +195,7 @@ Detailed documentation is located in [`docs/developer/`](docs/developer/):
 - Internals:
   - [`docs/developer/zway.md`](docs/developer/zway.md)
   - [`docs/developer/matter.md`](docs/developer/matter.md)
+  - [`docs/developer/viessmann-eebus.md`](docs/developer/viessmann-eebus.md)
   - [`docs/developer/web-ui.md`](docs/developer/web-ui.md)
   - [`docs/developer/timer.md`](docs/developer/timer.md)
   - [`docs/developer/debug-portal.md`](docs/developer/debug-portal.md)
