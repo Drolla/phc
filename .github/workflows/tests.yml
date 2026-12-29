@@ -5,6 +5,7 @@ name: Tests
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:
 
 jobs:
   pytest:
