@@ -201,6 +201,19 @@ Stop or restart after a config change:
 sudo systemctl restart phc.service
 ```
 
+### Optional: serve the web UI on port 80
+
+Ports below 1024 are reserved for root on Linux. To use `port: 80` for
+[`web_ui`](web-ui.md), lower that limit:
+
+```
+echo 'net.ipv4.ip_unprivileged_port_start=80' | sudo tee /etc/sysctl.d/50-unprivileged-port-80.conf
+sudo sysctl --system
+```
+
+This works for the service and for PHC started from the command line. It
+lets any user and program on the Pi open ports 80 to 1023.
+
 
 ## 7. Control PHC With phc-control.sh
 
