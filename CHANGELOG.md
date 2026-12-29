@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### 2026-12-29
+
+**Internal changes**
+
+- Pushing a `vX.Y.Z` tag tests, builds and publishes the GitHub release.
+
 ## [0.3.0] - 2026-12-29
 
 Changes since the 0.2.0 release.
