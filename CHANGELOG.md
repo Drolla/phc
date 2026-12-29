@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+Changes since the 0.2.0 release.
+
 ### 2026-12-20
 
 **New features**
@@ -27,6 +31,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `on_invalid` now defaults to `reject`: a write outside `min`/`max` raises instead of being sent. Set `on_invalid: pass` for the old behaviour.
 - A `solaredge` device needs a `device_profile:`; without one it has no endpoints. `current_power` is now in `site_power`, the `live` profile has `production`.
+
+### 2026-12-17
+
+**New features**
+
+- `scripts/phc-control.sh` controls a PHC service installation (status, logs, start/stop, update). See [`docs/raspberry-pi-install.md`](docs/raspberry-pi-install.md).
+
+**Bug fixes**
+
+- A slow Viessmann fetch that fails is no longer repeated by the other devices of the same gateway.
+- The "recovered" log message counts the failures of the last streak, not all since startup.
+
+**Breaking changes**
+
+- `fetch_timeout` now defaults to `5s` (was unlimited). Raise it or set `null` for slower devices.
 
 ### 2026-12-15
 
